@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>pixelMatrix v2.3 // 严格对齐右上角Cursor=0 &amp; 掩码自动进格 &amp; 左移滚动仿真器</title>
+<style>
+  * { box-sizing: border-box; border-radius: 0 !important; }
+  html { overflow-y: scroll; scrollbar-gutter: stable; }
+  body {
+    margin: 0; background: #0d0d0f; color: #e4e4e7;
+    font-family: Consolas, "Courier New", "Microsoft YaHei", monospace;
+    display: flex; justify-content: center; align-items: flex-start;
+    min-height: 100vh; padding: 14px; overflow-x: auto;
+  }
+  .app-shell {
+    width: 1380px; background: #141417; border: 1px solid #3f3f46;
+    display: flex; flex-direction: column;
+  }
+  .top-bar {
+    height: 46px; display: flex; justify-content: space-between; align-items: center;
+    padding: 0 16px; background: #18181c; border-bottom: 1px solid #3f3f46; white-space: nowrap;
+  }
+  .top-title { font-size: 13px; font-weight: bold; color: #f4f4f5; }
+  .mode-tabs { display: flex; gap: 4px; }
+  .tab-btn {
+    background: #09090b; color: #a1a1aa; border: 1px solid #3f3f46;
+    padding: 5px 14px; font-size: 12px; font-weight: bold; cursor: pointer;
+  }
+  .tab-btn.active { background: #e4e4e7; color: #09090b; border-color: #e4e4e7; }
+  .controls-bar {
+    height: 42px; display: flex; align-items: center; gap: 12px; padding: 0 16px;
+    background: #121215; border-bottom: 1px solid #3f3f46; font-size: 12px; white-space: nowrap;
+  }
+  .sub-panel {
+    height: 58px; padding: 0 16px; background: #0f0f12; border-bottom: 1px solid #3f3f46;
+    font-size: 12px; display: flex; align-items: center; gap: 12px; white-space: nowrap;
+  }
+  .osc-sim-bar {
+    height: 42px; display: flex; align-items: center; gap: 10px; padding: 0 16px;
+    background: #17151b; border-bottom: 1px solid #3f3f46; font-size: 12px; white-space: nowrap; overflow-x: auto;
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 5px; }
+  input[type="number"], select {
+    background: #09090b; color: #f4f4f5; border: 1px solid #52525b;
+    padding: 4px 6px; font-family: inherit; font-size: 12px;
+  }
+  input[type="number"] { width: 54px; }
+  textarea {
+    flex: 1; height: 44px; background: #141417; color: #f4f4f5;
+    border: 1px solid #52525b; padding: 6px 8px;
+    font-family: "Microsoft YaHei", Consolas, sans-serif; font-size: 13px; resize: none;
+  }
+  button {
+    background: #18181c; color: #e4e4e7; border: 1px solid #52525b;
+    padding: 5px 11px; font-family: inherit; font-size: 12px; cursor: pointer;
+  }
+  button:hover { border-color: #a1a1aa; color: #ffffff; }
+  button.primary { background: #e4e4e7; color: #09090b; border-color: #e4e4e7; font-weight: bold; }
+  button.primary:hover { background: #ffffff; }
+  button.active-toggle { background: #0284c7; color: #ffffff; border-color: #38bdf8; font-weight: bold; }
+  button.warn-toggle { background: #b91c1c; color: #ffffff; border-color: #f87171; font-weight: bold; }
+  button.copy-active { background: #15803d; color: #ffffff; border-color: #4ade80; font-weight: bold; }
+  button.danger { border-color: #991b1b; color: #fca5a5; }
+  button.danger:hover { background: #7f1d1d; color: #ffffff; }
+  input[type="color"] {
+    width: 38px; height: 22px; border: 1px solid #52525b; background: none; padding: 0; cursor: pointer;
+  }
+  input[type="color"]:disabled { opacity: 0.35; cursor: not-allowed; }
+  .clk-badge {
+    display: inline-block; padding: 2px 7px; background: #09090b;
+    border: 1px solid #38bdf8; color: #38bdf8; font-size: 11px; font-weight: bold; font-variant-numeric: tabular-nums;
+  }
+  .clk-badge.warn { border-color: #f87171; color: #f87171; }
+  .bus-monitor {
+    display: flex; flex-direction: column; gap: 8px; padding: 8px 16px;
+    background: #09090b; border-bottom: 1px solid #3f3f46; font-size: 11px;
+  }
+  .bus-float-row {
+    height: 164px; background: #141417; border: 1px solid #27272a; padding: 6px 10px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 4px; overflow: hidden;
+  }
+  .bus-float-top {
+    height: 22px; display: grid; grid-template-columns: 350px minmax(0, 1fr);
+    align-items: center; gap: 12px; white-space: nowrap; overflow: hidden;
+  }
+  .bus-float-meta {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+    font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
+  }
+  .bus-float-meta-right { justify-content: flex-end; }
+  .float-val-fixed {
+    display: inline-block; width: 176px; font-size: 12px; font-weight: bold;
+    color: #f4f4f5; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis;
+  }
+  .render-swatch-box {
+    display: inline-flex; align-items: center; gap: 6px; width: 192px; flex-shrink: 0;
+    background: #09090b; border: 1px solid #3f3f46; padding: 1px 8px; height: 20px; overflow: hidden;
+  }
+  .render-swatch-chip {
+    display: inline-block; width: 14px; height: 12px; flex-shrink: 0;
+    border: 1px solid #71717a; background: rgb(13, 13, 13);
+  }
+  .wave-color-fixed { font-weight: bold; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+  .wave-lv20-fixed {
+    display: inline-block; width: 146px; flex-shrink: 0; color: #38bdf8;
+    font-weight: bold; font-variant-numeric: tabular-nums; text-align: right;
+  }
+  .wave-code80-fixed {
+    display: inline-block; width: 316px; flex-shrink: 0; color: #facc15;
+    font-weight: bold; font-variant-numeric: tabular-nums; text-align: right; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bus-cards-row {
+    height: 48px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+  }
+  .bus-card {
+    height: 48px; background: #141417; border: 1px solid #27272a; padding: 5px 10px; overflow: hidden;
+  }
+  .bus-card-title {
+    height: 15px; line-height: 15px; color: #71717a; margin-bottom: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bus-card-val {
+    height: 18px; line-height: 18px; font-size: 12px; font-weight: bold;
+    color: #f4f4f5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .float-wave-canvas, .rgb-wave-canvas {
+    display: block; width: 100%; height: 62px; background: #09090b;
+    border: 1px solid #27272a; image-rendering: auto !important;
+  }
+  .workspace-main {
+    height: 312px; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 12px; padding: 12px 16px 8px 16px;
+  }
+  .pane {
+    height: 292px; min-width: 0; background: #0d0d0f; border: 1px solid #3f3f46;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .pane-header {
+    height: 30px; flex-shrink: 0; padding: 0 10px; background: #18181c;
+    border-bottom: 1px solid #3f3f46; font-size: 11px; font-weight: bold;
+    display: flex; justify-content: space-between; align-items: center; white-space: nowrap; overflow: hidden;
+  }
+  .canvas-stage {
+    position: relative; height: 260px; display: flex; justify-content: center; align-items: center; overflow: hidden;
+    background-image:
+      linear-gradient(45deg, #151519 25%, transparent 25%),
+      linear-gradient(-45deg, #151519 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #151519 75%),
+      linear-gradient(-45deg, transparent 75%, #151519 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  }
+  .canvas-stage.dragover { outline: 2px solid #38bdf8; outline-offset: -2px; }
+  canvas { display: block; image-rendering: pixelated; }
+  .log-toolbar {
+    height: 38px; display: flex; justify-content: space-between; align-items: center; padding: 0 16px;
+    background: #18181c; border-top: 1px solid #3f3f46; border-bottom: 1px solid #3f3f46; font-size: 12px; white-space: nowrap;
+  }
+  .logs-grid {
+    height: 215px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr);
+    gap: 12px; padding: 10px 16px;
+  }
+  .log-pane {
+    min-width: 0; background: #09090b; border: 1px solid #3f3f46;
+    display: flex; flex-direction: column; height: 195px; overflow: hidden;
+  }
+  .log-pane.copy-mode-highlight { border-color: #4ade80; }
+  .log-header {
+    padding: 5px 10px; background: #18181c; border-bottom: 1px solid #3f3f46;
+    font-size: 11px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .log-header-right { display: flex; align-items: center; gap: 6px; }
+  .rate-pill {
+    display: inline-block; width: 92px; text-align: right; background: #09090b;
+    border: 1px solid #3f3f46; padding: 1px 6px; font-size: 11px; color: #facc15;
+    font-weight: bold; font-variant-numeric: tabular-nums;
+  }
+  .mini-btn { padding: 1px 6px; font-size: 10px; background: #27272a; border: 1px solid #52525b; color: #e4e4e7; }
+  .mini-btn:hover { border-color: #4ade80; color: #4ade80; }
+  .log-body {
+    flex: 1; padding: 7px; overflow-y: scroll; overflow-x: hidden; font-size: 11px;
+    line-height: 1.5; white-space: pre-wrap; word-break: break-all; user-select: text;
+  }
+  .linear-strip-section {
+    height: 158px; margin: 0 16px 16px 16px; background: #09090b; border: 1px solid #3f3f46;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .linear-strip-header {
+    height: 28px; flex-shrink: 0; padding: 0 12px; background: #18181c;
+    border-bottom: 1px solid #3f3f46; font-size: 11px; font-weight: bold;
+    display: flex; justify-content: space-between; align-items: center; white-space: nowrap;
+  }
+  .linear-strip-body { height: 78px; padding: 8px 12px; overflow-x: scroll; overflow-y: hidden; display: flex; align-items: center; }
+  .cursor-telemetry-footer, .completion-eta-footer {
+    height: 25px; flex-shrink: 0; padding: 0 12px; background: #121215; border-top: 1px solid #27272a;
+    font-size: 11px; font-variant-numeric: tabular-nums; display: flex; justify-content: space-between;
+    align-items: center; gap: 16px; white-space: nowrap; overflow: hidden;
+  }
+  .completion-eta-footer { background: #0f1115; }
+  .tx-tag { color: #38bdf8; font-weight: bold; }
+  .rx-tag { color: #4ade80; font-weight: bold; }
+  .err-tag { color: #f87171; font-weight: bold; }
+  .retry-tag { color: #fb923c; font-weight: bold; }
+  .sys-tag { color: #f59e0b; font-weight: bold; }
+  .dim-text { color: #71717a; }
+  .badge { color: #38bdf8; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <div class="top-bar">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <span class="top-title">pixelMatrix v2.3 // 右上角Cursor=0 · 掩码自动进格 · 127左移滚动</span>
+      <div class="mode-tabs">
+        <button class="tab-btn active" id="tab-text">模式 A：长文本矢量滚动</button>
+        <button class="tab-btn" id="tab-image">模式 B：图像裁切量化 (8,000色)</button>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button id="btn-step-pkt">单步发 1 包</button>
+      <button class="primary" id="btn-play">▶ 开始推流</button>
+      <button class="danger" id="btn-clear">全局复位 (000)</button>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <div class="ctrl-group">
+      <span>屏幕网格 (W×H)：</span>
+      <input type="number" id="screen-w" min="2" max="64" value="16">
+      <span>×</span>
+      <input type="number" id="screen-h" min="2" max="64" value="10">
+      <span id="total-cells-badge" class="badge">(共 160 格)</span>
+    </div>
+
+    <div class="ctrl-group">
+      <span>写模式：</span>
+      <select id="write-mode">
+        <option value="127" selected>127: 硬件左移滚动 (最右列c=0进新列, 整屏左移)</option>
+        <option value="126">126: 常规静态写入 (c=0→W-1 从右往左光栅扫描)</option>
+      </select>
+    </div>
+
+    <div class="ctrl-group">
+      <span>发包轮询 (ms)：</span>
+      <input type="number" id="tx-interval" min="2" max="1000" step="2" value="15">
+    </div>
+
+    <div class="ctrl-group">
+      <span>灰阶快传：</span>
+      <input type="checkbox" id="greedy-tx" checked style="width:15px; height:15px; cursor:pointer;">
+    </div>
+
+    <div class="ctrl-group">
+      <span>循环推流：</span>
+      <input type="checkbox" id="loop-stream" checked style="width:15px; height:15px; cursor:pointer;">
+    </div>
+
+    <div class="ctrl-group" style="margin-left:auto;">
+      <span class="dim-text">预设尺寸：</span>
+      <button class="mini-btn" data-preset="4,3">4×3 (12格校验)</button>
+      <button class="mini-btn" data-preset="10,10">10×10 (100格)</button>
+      <button class="mini-btn" data-preset="16,10">16×10 (160格)</button>
+      <button class="mini-btn" data-preset="32,16">32×16 (512格)</button>
+    </div>
+  </div>
+
+  <div class="sub-panel" id="panel-text">
+    <span class="badge">文本源：</span>
+    <textarea id="text-input" placeholder="输入长文本...">HELLO 2026! pixelMatrix v2.3 >>></textarea>
+    <button id="btn-rainbow-toggle" class="active-toggle">彩色渐变：开启</button>
+    <div class="ctrl-group">
+      <span>纯色：</span>
+      <input type="color" id="fg-color" value="#38bdf8" disabled>
+    </div>
+    <select id="aa-mode">
+      <option value="subpixel">20级灰阶抗锯齿</option>
+      <option value="crisp">硬阈值二值点阵</option>
+    </select>
+  </div>
+
+  <div class="sub-panel" id="panel-image" style="display:none;">
+    <span class="badge">图像源：</span>
+    <button id="btn-upload">导入本地图片 (或直接拖入下方左画布)</button>
+    <input type="file" id="file-input" accept="image/*" style="display:none;">
+    <select id="sample-mode">
+      <option value="area" selected>区域平均降采样 (照片抗锯齿)</option>
+      <option value="nearest">邻近点采样 (像素画锐利)</option>
+    </select>
+    <button id="btn-fit-box">适配最大裁切框</button>
+    <button id="btn-1to1-box">1:1 原始像素框</button>
+    <button id="btn-export-png" style="margin-left:auto;">导出量化 PNG</button>
+  </div>
+
+  <div class="osc-sim-bar">
+    <span class="sys-tag">⚙ OSC 链路：</span>
+    <button id="btn-lag-toggle">模拟模型卡顿：关闭</button>
+    <div class="ctrl-group">
+      <span>渲染耗时(ms)：</span>
+      <input type="number" id="rx-latency" min="0" max="1000" step="5" value="15">
+    </div>
+    <div class="ctrl-group">
+      <span>丢包率(%)：</span>
+      <input type="number" id="drop-rate" min="0" max="90" step="5" value="5">
+    </div>
+    <div class="ctrl-group">
+      <span>ACK超时(ms)：</span>
+      <input type="number" id="ack-timeout" min="15" max="2000" step="10" value="60">
+    </div>
+    <button id="btn-adaptive-clock" class="active-toggle">自适应时钟：开启</button>
+    <span id="adaptive-clock-readout" class="clk-badge">TO: --ms | CLK: --ms</span>
+    <button id="btn-ack-gate" class="active-toggle">半双工 ARQ 流控：开启 (超时重传)</button>
+    <button id="btn-lag-spike" class="danger" style="margin-left:auto;">⚡ 突发卡顿 (600ms)</button>
+  </div>
+
+  <div class="bus-monitor">
+    <div class="bus-float-row">
+      <div class="bus-float-top">
+        <div class="bus-float-meta">
+          <span style="color:#a1a1aa; flex-shrink:0;">总线 Float (|f|):</span>
+          <span id="mon-float" class="float-val-fixed">+0.000000f (|f|=0.0000)</span>
+        </div>
+        <div class="bus-float-meta bus-float-meta-right">
+          <span class="render-swatch-box">
+            <span id="wave-swatch-chip" class="render-swatch-chip"></span>
+            <span id="wave-color-text" class="wave-color-fixed" style="color:#e4e4e7;">rgb(0, 0, 0)</span>
+          </span>
+          <span id="wave-lv20-text" class="wave-lv20-fixed">1~20: R=01 G=01 B=01</span>
+          <span id="wave-code80-text" class="wave-code80-fixed">码(001~080): R=001 G=021 B=041 [灰=061]</span>
+        </div>
+      </div>
+      <canvas id="mon-float-wave" class="float-wave-canvas" width="1320" height="62"></canvas>
+      <canvas id="mon-rgb-wave" class="rgb-wave-canvas" width="1320" height="62"></canvas>
+    </div>
+
+    <div class="bus-cards-row">
+      <div class="bus-card">
+        <div class="bus-card-title">流水号 &amp; 奇偶极性 (Seq / Polarity)</div>
+        <div class="bus-card-val" id="mon-seq">#0 | 静默 (0)</div>
+      </div>
+      <div class="bus-card">
+        <div class="bus-card-title">绝对值载荷 (Code 000~127)</div>
+        <div class="bus-card-val" id="mon-code">000 (Bus Reset)</div>
+      </div>
+      <div class="bus-card">
+        <div class="bus-card-title">模型端状态 &amp; Dirty Mask (HasR,G,B)</div>
+        <div class="bus-card-val" id="mon-rx-state" style="color:#4ade80;">IDLE | Mask=(0,0,0)</div>
+      </div>
+      <div class="bus-card">
+        <div class="bus-card-title">ARQ 重传 / 顶包 / 失步统计</div>
+        <div class="bus-card-val" id="mon-loss" style="color:#a1a1aa;">重传 0 | 顶包 0 | 失步 0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="workspace-main">
+    <div class="pane">
+      <div class="pane-header">
+        <span id="src-pane-title">1. 【源矩阵】离屏长带 / 裁切源 (橙框=当前喂入源列)</span>
+        <span id="src-pane-info" style="color:#a1a1aa;">从左至右逐列喂入最右列 c=0</span>
+      </div>
+      <div id="text-source-view" class="canvas-stage" style="height:260px; overflow-x:scroll; overflow-y:hidden; justify-content:flex-start; padding:12px;">
+        <canvas id="text-strip-canvas"></canvas>
+      </div>
+      <div id="image-source-view" style="display:none; height:260px; grid-template-columns:1fr 1fr; gap:8px; padding:8px; background:#09090b;">
+        <div class="canvas-stage" id="img-crop-stage" style="height:244px; border:1px solid #27272a;">
+          <canvas id="img-crop-canvas"></canvas>
+        </div>
+        <div class="canvas-stage" id="img-quant-stage" style="height:244px; border:1px solid #27272a;">
+          <canvas id="img-quant-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane">
+      <div class="pane-header">
+        <span>2. 【模型端 2D 显存】右上角Cursor=0 (黄框=游标 | 紫框=步进 | 右上绿点=原点)</span>
+        <span id="cursor-status" class="badge" style="font-variant-numeric:tabular-nums;">Cursor=0 (c=0,r=0)</span>
+      </div>
+      <div class="canvas-stage" id="vp-stage">
+        <canvas id="vp-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="log-toolbar">
+    <div class="ctrl-group">
+      <span class="sys-tag">📋 双工日志 &amp; 测速：</span>
+      <button id="btn-copy-freeze">便捷复制模式：关闭 (实时滚屏)</button>
+      <button id="btn-copy-all">一键复制三栏全部日志</button>
+    </div>
+    <div class="ctrl-group">
+      <span id="progress-info" class="badge" style="font-variant-numeric:tabular-nums;">推流进度: 0 列</span>
+      <button id="btn-clear-logs">清空全部日志</button>
+    </div>
+  </div>
+
+  <div class="logs-grid">
+    <div class="log-pane" id="pane-tx">
+      <div class="log-header">
+        <span class="tx-tag">▲ 上行 TX</span>
+        <div class="log-header-right">
+          <span class="rate-pill" id="rate-tx">0.0 msgs/s</span>
+          <span id="tx-count" class="dim-text">0</span>
+          <button class="mini-btn" id="copy-tx-btn">复制TX</button>
+        </div>
+      </div>
+      <div class="log-body" id="log-tx"></div>
+    </div>
+
+    <div class="log-pane" id="pane-rx">
+      <div class="log-header">
+        <span class="rx-tag">▼ 下行 RX</span>
+        <div class="log-header-right">
+          <span class="rate-pill" id="rate-rx">0.0 msgs/s</span>
+          <span id="rx-count" class="dim-text">0</span>
+          <button class="mini-btn" id="copy-rx-btn">复制RX</button>
+        </div>
+      </div>
+      <div class="log-body" id="log-rx"></div>
+    </div>
+
+    <div class="log-pane" id="pane-duplex">
+      <div class="log-header">
+        <span class="sys-tag">⇄ 混合双工时序</span>
+        <div class="log-header-right">
+          <span class="rate-pill" id="rate-duplex">0.0 msgs/s</span>
+          <span id="duplex-count" class="dim-text">0</span>
+          <button class="mini-btn" id="copy-duplex-btn">复制双工</button>
+        </div>
+      </div>
+      <div class="log-body" id="log-duplex"></div>
+    </div>
+  </div>
+
+  <div class="linear-strip-section">
+    <div class="linear-strip-header">
+      <span style="color:#38bdf8;">3. 【一维灯带线性拓扑】Cursor = c × H + r (c=0为最右列, c=W-1为最左列 | 0在右上角, 往下变大, 往左变大)</span>
+      <span id="linear-info" class="badge" style="font-variant-numeric:tabular-nums;">总长度: 160 格 | Cursor = 0</span>
+    </div>
+    <div class="linear-strip-body" id="linear-strip-container">
+      <canvas id="linear-canvas"></canvas>
+    </div>
+    <div class="cursor-telemetry-footer">
+      <span id="cursor-step-interval" style="color:#a1a1aa;">游标位移间隔: -- ms</span>
+      <span id="cursor-step-delta" style="color:#38bdf8;">最近单次步进: 0 像素</span>
+      <span id="cursor-speed-pxps" style="color:#facc15; font-weight:bold;">游标位移速度: 0.0 像素/秒 (px/s)</span>
+    </div>
+    <div class="completion-eta-footer">
+      <span id="eta-full-finish" style="color:#4ade80; font-weight:bold;">预计显示完时间: 计算中...</span>
+      <span id="eta-viewport-finish" style="color:#38bdf8; font-weight:bold;">屏幕内显示完时间: 计算中...</span>
+      <span id="eta-basis-note" style="color:#71717a;">估算依据: 剩余包量 × 实际单包周期</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const tabText = document.getElementById('tab-text');
+  const tabImage = document.getElementById('tab-image');
+  const panelText = document.getElementById('panel-text');
+  const panelImage = document.getElementById('panel-image');
+  const textSourceView = document.getElementById('text-source-view');
+  const imageSourceView = document.getElementById('image-source-view');
+
+  const screenWInput = document.getElementById('screen-w');
+  const screenHInput = document.getElementById('screen-h');
+  const writeModeSelect = document.getElementById('write-mode');
+  const txIntervalInput = document.getElementById('tx-interval');
+  const greedyTxCheck = document.getElementById('greedy-tx');
+  const loopStreamCheck = document.getElementById('loop-stream');
+
+  const textInput = document.getElementById('text-input');
+  const btnRainbowToggle = document.getElementById('btn-rainbow-toggle');
+  const fgColorInput = document.getElementById('fg-color');
+  const aaModeSelect = document.getElementById('aa-mode');
+  const textStripCanvas = document.getElementById('text-strip-canvas');
+  const textStripCtx = textStripCanvas.getContext('2d');
+
+  const fileInput = document.getElementById('file-input');
+  const sampleModeSelect = document.getElementById('sample-mode');
+  const imgCropStage = document.getElementById('img-crop-stage');
+  const imgCropCanvas = document.getElementById('img-crop-canvas');
+  const imgCropCtx = imgCropCanvas.getContext('2d');
+  const imgQuantStage = document.getElementById('img-quant-stage');
+  const imgQuantCanvas = document.getElementById('img-quant-canvas');
+  const imgQuantCtx = imgQuantCanvas.getContext('2d');
+
+  const vpStage = document.getElementById('vp-stage');
+  const vpCanvas = document.getElementById('vp-canvas');
+  const vpCtx = vpCanvas.getContext('2d');
+  const linearCanvas = document.getElementById('linear-canvas');
+  const linearCtx = linearCanvas.getContext('2d');
+
+  const floatWaveCanvas = document.getElementById('mon-float-wave');
+  const floatWaveCtx = floatWaveCanvas.getContext('2d');
+  const rgbWaveCanvas = document.getElementById('mon-rgb-wave');
+  const rgbWaveCtx = rgbWaveCanvas ? rgbWaveCanvas.getContext('2d') : null;
+  const rgbWaveHistory = [];
+  const RGB_WAVE_MAX_POINTS = 180;
+
+  const btnAdaptiveClock = document.getElementById('btn-adaptive-clock');
+  const adaptiveClockReadout = document.getElementById('adaptive-clock-readout');
+  let useAdaptiveClock = true;
+  let emaRttMs = 20;
+  let maxObservedRttMs = 20;
+  let currentAdaptiveTimeoutMs = 60;
+  let currentAdaptiveClockMs = 15;
+  let activeTxTimerIntervalMs = 0;
+
+  // =====================================================================
+  // 核心坐标与模型端状态机（严格对齐 v2.3 规范）：
+  // 1. 屏幕宽高 W x H，一维线性灯带 vramStrip[0 .. W*H - 1]
+  // 2. 右上角为 Cursor = 0；c ∈ [0, W-1] 从右往左递增；r ∈ [0, H-1] 从上往下递增
+  // 3. Cursor = c * H + r ；c = Math.floor(Cursor / H) ；r = Cursor % H
+  // 4. 屏幕物理绘制列 screenX = (W - 1) - c （c=0 在最右，c=W-1 在最左）
+  // 5. Dirty Mask: { r: bool, g: bool, b: bool } 控制隐式进格 Cursor++
+  // =====================================================================
+  let vramStrip = [];      // 长度 W * H，存储 { r: 1..20, g: 1..20, b: 1..20 }
+  let cursor = 0;          // 线性游标 Cursor ∈ [0, W*H - 1]
+  let dirtyMask = { r: false, g: false, b: false };
+  let renderScrollMode = 126; // 126=常规静态, 127=左移滚动
+  let lastJumpOverlay = null; // 记录多级步进高亮区间 { startCursor, count }
+
+  let currentSourceMode = 'text';
+  let isRainbowGradient = true;
+
+  // sourceMatrix[srcX][r]：srcX=0 为视觉最左列，向右递增；对于静态模式，屏幕最右列 c=0 对应 srcX = sw - 1 - c
+  let sourceMatrix = [];
+  let sourceWidth = 0;
+  let fedColumnsCount = 0;
+  let lastFedColIndex = 0;
+
+  let loadedImg = null;
+  let dispScale = 1;
+  let crop = { x: 0, y: 0, w: 16, h: 10 };
+  let dragAction = null;
+  let dragStart = { mx: 0, my: 0, cx: 0, cy: 0, cw: 0, ch: 0 };
+
+  let prevLinearCursorPos = 0;
+  let lastCursorMoveTime = null;
+  let lastStepIntervalMs = null;
+  let lastStepDeltaPx = 0;
+  let recentCursorMoves = [];
+
+  function lvToRedColor(lv) {
+    const v = Math.round(((Math.max(1, Math.min(20, lv)) - 1) / 19) * 200) + 55;
+    return `rgb(${Math.min(255, v)}, 48, 48)`;
+  }
+  function lvToGreenColor(lv) {
+    const v = Math.round(((Math.max(1, Math.min(20, lv)) - 1) / 19) * 200) + 55;
+    return `rgb(48, ${Math.min(255, v)}, 88)`;
+  }
+  function lvToBlueColor(lv) {
+    const v = Math.round(((Math.max(1, Math.min(20, lv)) - 1) / 19) * 200) + 55;
+    return `rgb(56, 156, ${Math.min(255, v)})`;
+  }
+
+  function pushRgbWaveSample(rLv, gLv, bLv) {
+    rgbWaveHistory.push({
+      r: Math.max(1, Math.min(20, rLv)),
+      g: Math.max(1, Math.min(20, gLv)),
+      b: Math.max(1, Math.min(20, bLv))
+    });
+    while (rgbWaveHistory.length > RGB_WAVE_MAX_POINTS) rgbWaveHistory.shift();
+    drawRgbWave();
+  }
+
+  function drawRgbWave() {
+    if (!rgbWaveCanvas || !rgbWaveCtx) return;
+    const w = rgbWaveCanvas.width;
+    const h = rgbWaveCanvas.height;
+    rgbWaveCtx.clearRect(0, 0, w, h);
+
+    rgbWaveCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    rgbWaveCtx.lineWidth = 1;
+    rgbWaveCtx.beginPath();
+    rgbWaveCtx.moveTo(0, h - 2); rgbWaveCtx.lineTo(w, h - 2);
+    rgbWaveCtx.moveTo(0, Math.round(h / 2) + 0.5); rgbWaveCtx.lineTo(w, Math.round(h / 2) + 0.5);
+    rgbWaveCtx.stroke();
+
+    if (rgbWaveHistory.length > 0) {
+      const topPad = 14, botPad = 3;
+      const usableH = Math.max(1, h - topPad - botPad);
+      const stepX = w / Math.max(1, RGB_WAVE_MAX_POINTS - 1);
+      const startIdx = Math.max(0, RGB_WAVE_MAX_POINTS - rgbWaveHistory.length);
+
+      const drawChannelLine = (getter, colorFn) => {
+        for (let i = 1; i < rgbWaveHistory.length; i++) {
+          const prevLv = getter(rgbWaveHistory[i - 1]);
+          const curLv = getter(rgbWaveHistory[i]);
+          const x0 = (startIdx + i - 1) * stepX;
+          const y0 = topPad + usableH * (1 - (prevLv - 1) / 19);
+          const x1 = (startIdx + i) * stepX;
+          const y1 = topPad + usableH * (1 - (curLv - 1) / 19);
+          rgbWaveCtx.strokeStyle = colorFn(prevLv);
+          rgbWaveCtx.lineWidth = 1.6;
+          rgbWaveCtx.beginPath();
+          rgbWaveCtx.moveTo(x0, y0);
+          rgbWaveCtx.lineTo(x1, y1);
+          rgbWaveCtx.stroke();
+        }
+      };
+      drawChannelLine(p => p.r, lvToRedColor);
+      drawChannelLine(p => p.g, lvToGreenColor);
+      drawChannelLine(p => p.b, lvToBlueColor);
+    }
+
+    const { r: rLv, g: gLv, b: bLv } = activeRenderLv;
+    rgbWaveCtx.fillStyle = 'rgba(13, 13, 15, 0.78)';
+    rgbWaveCtx.fillRect(4, 2, 340, 13);
+    rgbWaveCtx.font = '10px Consolas, monospace';
+    rgbWaveCtx.textBaseline = 'middle';
+    rgbWaveCtx.textAlign = 'left';
+    rgbWaveCtx.fillStyle = lvToRedColor(rLv);
+    rgbWaveCtx.fillText(`R=${String(rLv).padStart(2, '0')}/20`, 10, 8.5);
+    rgbWaveCtx.fillStyle = lvToGreenColor(gLv);
+    rgbWaveCtx.fillText(`G=${String(gLv).padStart(2, '0')}/20`, 92, 8.5);
+    rgbWaveCtx.fillStyle = lvToBlueColor(bLv);
+    rgbWaveCtx.fillText(`B=${String(bLv).padStart(2, '0')}/20`, 174, 8.5);
+    rgbWaveCtx.fillStyle = '#a1a1aa';
+    rgbWaveCtx.fillText(`三色同屏折线 (1~20)`, 248, 8.5);
+  }
+
+  const btnLagToggle = document.getElementById('btn-lag-toggle');
+  const rxLatencyInput = document.getElementById('rx-latency');
+  const dropRateInput = document.getElementById('drop-rate');
+  const ackTimeoutInput = document.getElementById('ack-timeout');
+  const btnAckGate = document.getElementById('btn-ack-gate');
+  const btnLagSpike = document.getElementById('btn-lag-spike');
+  const btnCopyFreeze = document.getElementById('btn-copy-freeze');
+  const btnCopyAll = document.getElementById('btn-copy-all');
+  const logTxEl = document.getElementById('log-tx');
+  const logRxEl = document.getElementById('log-rx');
+  const logDuplexEl = document.getElementById('log-duplex');
+  const btnPlay = document.getElementById('btn-play');
+  const btnStepPkt = document.getElementById('btn-step-pkt');
+  const btnClear = document.getElementById('btn-clear');
+
+  function resetCursorMotionMetrics() {
+    prevLinearCursorPos = 0;
+    lastCursorMoveTime = null;
+    lastStepIntervalMs = null;
+    lastStepDeltaPx = 0;
+    recentCursorMoves = [];
+    updateCursorMotionReadout();
+  }
+
+  function recordCursorMotion(prevLinear, nextLinear, deltaPx) {
+    const now = performance.now();
+    if (deltaPx > 0) {
+      if (lastCursorMoveTime !== null) {
+        lastStepIntervalMs = Math.max(0.1, now - lastCursorMoveTime);
+      }
+      lastCursorMoveTime = now;
+      lastStepDeltaPx = deltaPx;
+      recentCursorMoves.push({ time: now, deltaPx });
+    }
+    prevLinearCursorPos = nextLinear;
+    updateCursorMotionReadout();
+  }
+
+  function formatDurationSec(sec) {
+    if (!isFinite(sec) || sec < 0) return '--';
+    if (sec < 60) return `${sec.toFixed(1)} s`;
+    const mins = Math.floor(sec / 60);
+    const rem = (sec % 60).toFixed(1);
+    return `${mins}m ${rem}s`;
+  }
+
+  function recomputeAdaptiveClock(retryCount = 0) {
+    const manualTimeout = Math.max(15, parseInt(ackTimeoutInput.value, 10) || 60);
+    const manualClock = Math.max(2, parseInt(txIntervalInput.value, 10) || 15);
+    const rxSetting = Math.max(0, parseInt(rxLatencyInput.value, 10) || 0) + (isModelLagging ? 250 : 0);
+
+    if (!useAdaptiveClock) {
+      currentAdaptiveTimeoutMs = manualTimeout;
+      currentAdaptiveClockMs = manualClock;
+    } else {
+      const baseRefMs = Math.max(emaRttMs, rxSetting);
+      const rawTimeout = Math.max(manualTimeout, Math.round(baseRefMs * 2.4 + 30), rxSetting + 35);
+      const backoffFactor = Math.min(4.0, Math.pow(1.45, Math.max(0, retryCount)));
+      currentAdaptiveTimeoutMs = Math.min(1800, Math.max(25, Math.round(rawTimeout * backoffFactor)));
+      const targetClock = Math.max(manualClock, Math.min(300, Math.round(emaRttMs * 0.65 + (retryCount > 0 ? 25 : 4))));
+      currentAdaptiveClockMs = Math.min(300, Math.max(manualClock, targetClock));
+    }
+
+    if (adaptiveClockReadout) {
+      adaptiveClockReadout.textContent = `TO:${currentAdaptiveTimeoutMs}ms | CLK:${currentAdaptiveClockMs}ms | RTT:${Math.round(emaRttMs)}ms`;
+      adaptiveClockReadout.classList.toggle('warn', currentAdaptiveTimeoutMs < rxSetting);
+    }
+
+    if (isPlaying && useAdaptiveClock && Math.abs(activeTxTimerIntervalMs - currentAdaptiveClockMs) >= 4) {
+      reschedulePlayTimer();
+    }
+  }
+
+  function updateAdaptiveClockFromRtt(rttMs) {
+    const clamped = Math.max(1, Math.min(3000, rttMs));
+    emaRttMs = (emaRttMs * 0.72) + (clamped * 0.28);
+    maxObservedRttMs = Math.max(maxObservedRttMs * 0.96, clamped);
+    recomputeAdaptiveClock(0);
+  }
+
+  function updateCursorMotionReadout() {
+    const now = performance.now();
+    while (recentCursorMoves.length > 0 && now - recentCursorMoves[0].time > 1000) {
+      recentCursorMoves.shift();
+    }
+    let sumPxInWindow = 0;
+    for (let i = 0; i < recentCursorMoves.length; i++) sumPxInWindow += recentCursorMoves[i].deltaPx;
+
+    const intervalEl = document.getElementById('cursor-step-interval');
+    const deltaEl = document.getElementById('cursor-step-delta');
+    const speedEl = document.getElementById('cursor-speed-pxps');
+
+    if (intervalEl) intervalEl.textContent = lastStepIntervalMs !== null ? `游标位移间隔: ${lastStepIntervalMs.toFixed(1)} ms` : '游标位移间隔: -- ms';
+    if (deltaEl) deltaEl.textContent = `最近单次步进: ${lastStepDeltaPx} 像素`;
+    if (speedEl) speedEl.textContent = `游标位移速度: ${sumPxInWindow.toFixed(1)} 像素/秒 (px/s)`;
+
+    const fullEtaEl = document.getElementById('eta-full-finish');
+    const vpEtaEl = document.getElementById('eta-viewport-finish');
+    const basisEl = document.getElementById('eta-basis-note');
+    if (!fullEtaEl || !vpEtaEl || !sourceMatrix.length) return;
+
+    const { sw, sh } = getDim();
+    const mode = parseInt(writeModeSelect.value, 10);
+    const useSmartOpt = greedyTxCheck.checked;
+    const stepSizes = [10, 5, 3, 2, 1];
+
+    let totalRemainingPkts = packetQueue.length;
+    let vpRemainingPkts = packetQueue.length;
+    const vpTargetCols = Math.min(sourceWidth, sw);
+    let fullWheelTotalPkts = 0;
+
+    for (let stepIdx = 0; stepIdx < sourceWidth; stepIdx++) {
+      // 127左移：新内容从最右侧c=0进列，因此源列按 0 -> sourceWidth-1 顺序依次喂入
+      // 126静态：c=0(最右列) 对应 srcX = sw - 1，c=W-1(最左列) 对应 srcX = 0
+      const colIdx = (mode === 127)
+        ? stepIdx
+        : ((sw - 1) - (stepIdx % sw));
+      const targetCol = sourceMatrix[Math.max(0, Math.min(sourceWidth - 1, colIdx))];
+      let colPkts = (stepIdx === 0) ? 1 : 0; // 126模式只需首包切换，127模式每列需发1包127左移
+      if (mode === 127) colPkts = 1;
+
+      const baseCol = (mode === 127)
+        ? Array.from({ length: sh }, () => ({ r: 1, g: 1, b: 1 }))
+        : Array.from({ length: sh }, (_, r) => {
+            const c = stepIdx % sw;
+            const cell = vramStrip[c * sh + r] || { r: 1, g: 1, b: 1 };
+            return { r: cell.r, g: cell.g, b: cell.b };
+          });
+
+      let r = 0;
+      while (r < sh) {
+        let skipRun = 0;
+        while (r + skipRun < sh) {
+          const dst = targetCol[r + skipRun];
+          const cur = baseCol[r + skipRun];
+          if (dst.r === cur.r && dst.g === cur.g && dst.b === cur.b) skipRun++;
+          else break;
+        }
+        if (skipRun > 0) {
+          let rem = skipRun;
+          for (const st of stepSizes) {
+            while (rem >= st) { colPkts++; r += st; rem -= st; }
+          }
+          continue;
+        }
+        const dst = targetCol[r];
+        const cur = baseCol[r];
+        if (useSmartOpt && dst.r === dst.g && dst.g === dst.b) {
+          colPkts++; // 灰阶单包直写并自动Cursor++
+        } else {
+          if (dst.r !== cur.r) colPkts++;
+          if (dst.g !== cur.g) colPkts++;
+          if (dst.b !== cur.b) colPkts++;
+          // 若当前像素没有触发任何通道写入（前面已skipRun排除了），至少1包；下一格若发生通道冲突会自动进格，仅在下一格是跳过(081~085)或列尾时补1包081
+          const nextIsSkipOrEnd = (r + 1 >= sh) || (
+            targetCol[r + 1].r === baseCol[r + 1].r &&
+            targetCol[r + 1].g === baseCol[r + 1].g &&
+            targetCol[r + 1].b === baseCol[r + 1].b
+          );
+          if (nextIsSkipOrEnd) colPkts++;
+        }
+        r++;
+      }
+
+      fullWheelTotalPkts += colPkts;
+      if (stepIdx >= fedColumnsCount) {
+        totalRemainingPkts += colPkts;
+        if (stepIdx < vpTargetCols) vpRemainingPkts += colPkts;
+      }
+    }
+
+    const basePollMs = useAdaptiveClock ? currentAdaptiveClockMs : Math.max(2, parseInt(txIntervalInput.value, 10) || 15);
+    const rxMs = Math.max(0, parseInt(rxLatencyInput.value, 10) || 0) + (isModelLagging ? 220 : 0);
+    const timeoutMs = useAdaptiveClock ? currentAdaptiveTimeoutMs : Math.max(15, parseInt(ackTimeoutInput.value, 10) || 60);
+    const dropRatio = Math.max(0, Math.min(0.9, (parseInt(dropRateInput.value, 10) || 0) / 100));
+
+    const singleAttemptMs = Math.max(basePollMs, rxMs);
+    let theoreticalPerPktMs = singleAttemptMs;
+    if (useAckFlowControl && dropRatio > 0 && dropRatio < 1) {
+      theoreticalPerPktMs = singleAttemptMs + (dropRatio / (1 - dropRatio)) * Math.max(basePollMs, timeoutMs);
+    }
+
+    let effectivePerPktMs = theoreticalPerPktMs;
+    if (measuredPktIntervalsMs.length >= 3) {
+      let sumGap = 0;
+      for (let i = 0; i < measuredPktIntervalsMs.length; i++) sumGap += measuredPktIntervalsMs[i];
+      effectivePerPktMs = Math.max((sumGap / measuredPktIntervalsMs.length) * 0.7 + theoreticalPerPktMs * 0.3, singleAttemptMs);
+    }
+
+    const packLabel = (currentSourceMode === 'image') ? '图片总包' : '长带总包';
+    fullEtaEl.textContent = `预计显示完时间: ${formatDurationSec((totalRemainingPkts * effectivePerPktMs) / 1000)} (${packLabel} ${fullWheelTotalPkts} / 剩 ${Math.round(totalRemainingPkts)} 包)`;
+    vpEtaEl.textContent = `屏幕内显示完时间: ${formatDurationSec((vpRemainingPkts * effectivePerPktMs) / 1000)} (屏内剩 ${Math.round(vpRemainingPkts)} 包)`;
+    if (basisEl) basisEl.textContent = `掩码隐式进格已启用 | 单包约 ${effectivePerPktMs.toFixed(1)} ms`;
+  }
+
+  setInterval(updateCursorMotionReadout, 150);
+
+  let isModelLagging = false;
+  let useAckFlowControl = true;
+  let isCopyFreezeMode = false;
+  let wasPlayingBeforeFreeze = false;
+
+  let txTimestamps = [], rxTimestamps = [], duplexTimestamps = [];
+  let txSeq = 0;
+  let rxLastPolarity = 0;
+  let busPendingPacket = null;
+  let inFlightPacket = null;
+
+  let packetQueue = [];
+  let txPacketsTotal = 0, rxAcksTotal = 0, duplexTotal = 0;
+  let retransmitCount = 0, overwrittenCount = 0, parityErrorCount = 0;
+  let isPlaying = false, txTimerId = null;
+  let lastAckCompletedAt = null;
+  let measuredPktIntervalsMs = [];
+
+  const floatWaveHistory = [];
+  const FLOAT_WAVE_MAX_POINTS = 180;
+  let activeRenderLv = { r: 1, g: 1, b: 1 };
+
+  function updateFloatWaveColorReadout() {
+    const { sw, sh } = getDim();
+    const total = sw * sh;
+    let rLv = 1, gLv = 1, bLv = 1;
+    if (vramStrip.length > 0) {
+      const idx = ((cursor % total) + total) % total;
+      rLv = vramStrip[idx].r;
+      gLv = vramStrip[idx].g;
+      bLv = vramStrip[idx].b;
+    }
+    activeRenderLv = { r: rLv, g: gLv, b: bLv };
+    pushRgbWaveSample(rLv, gLv, bLv);
+    const rgbCss = cssRgb(activeRenderLv);
+
+    const chipEl = document.getElementById('wave-swatch-chip');
+    if (chipEl) chipEl.style.background = rgbCss;
+    const colorTextEl = document.getElementById('wave-color-text');
+    if (colorTextEl) {
+      colorTextEl.textContent = `当前Cursor色: ${rgbCss}`;
+      colorTextEl.style.color = rgbCss;
+    }
+
+    const p2 = (n) => String(n).padStart(2, '0');
+    const lv20El = document.getElementById('wave-lv20-text');
+    if (lv20El) lv20El.textContent = `1~20: R=${p2(rLv)} G=${p2(gLv)} B=${p2(bLv)}`;
+
+    const rCode = fmt3(rLv);
+    const gCode = fmt3(20 + gLv);
+    const bCode = fmt3(40 + bLv);
+    const grayPart = (rLv === gLv && gLv === bLv) ? ` [灰=${fmt3(60 + rLv)}]` : ' [灰=---]';
+    const code80El = document.getElementById('wave-code80-text');
+    if (code80El) code80El.textContent = `码(001~080): R=${rCode} G=${gCode} B=${bCode}${grayPart}`;
+  }
+
+  function codeToFloatColor(code) {
+    if (code === 0) return 'rgb(113, 113, 122)';
+    if (code >= 1 && code <= 20) return `rgb(${Math.round((code / 20) * 255)}, 56, 56)`;
+    if (code >= 21 && code <= 40) return `rgb(56, ${Math.round(((code - 20) / 20) * 255)}, 92)`;
+    if (code >= 41 && code <= 60) return `rgb(56, 168, ${Math.round(((code - 40) / 20) * 255)})`;
+    if (code >= 61 && code <= 80) {
+      const v = Math.round(((code - 60) / 20) * 255);
+      return `rgb(${v}, ${v}, ${v})`;
+    }
+    if (code >= 81 && code <= 85) return 'rgb(192, 132, 252)';
+    if (code === 126) return 'rgb(56, 189, 248)';
+    if (code === 127) return 'rgb(250, 204, 21)';
+    return 'rgb(245, 158, 11)';
+  }
+
+  function pushFloatWaveSample(absVal, colorStr) {
+    floatWaveHistory.push({ absVal: Math.max(0, Math.min(1, Math.abs(absVal))), color: colorStr });
+    while (floatWaveHistory.length > FLOAT_WAVE_MAX_POINTS) floatWaveHistory.shift();
+    drawFloatWave();
+  }
+
+  function drawFloatWave() {
+    const w = floatWaveCanvas.width;
+    const h = floatWaveCanvas.height;
+    floatWaveCtx.clearRect(0, 0, w, h);
+
+    floatWaveCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    floatWaveCtx.lineWidth = 1;
+    floatWaveCtx.beginPath();
+    floatWaveCtx.moveTo(0, h - 2); floatWaveCtx.lineTo(w, h - 2);
+    floatWaveCtx.moveTo(0, Math.round(h / 2) + 0.5); floatWaveCtx.lineTo(w, Math.round(h / 2) + 0.5);
+    floatWaveCtx.stroke();
+
+    if (floatWaveHistory.length === 0) return;
+    const topPad = 2, botPad = 2;
+    const usableH = Math.max(1, h - topPad - botPad);
+    const stepX = w / Math.max(1, FLOAT_WAVE_MAX_POINTS - 1);
+    const startIdx = Math.max(0, FLOAT_WAVE_MAX_POINTS - floatWaveHistory.length);
+
+    for (let i = 1; i < floatWaveHistory.length; i++) {
+      const prev = floatWaveHistory[i - 1];
+      const cur = floatWaveHistory[i];
+      const x0 = (startIdx + i - 1) * stepX;
+      const y0 = topPad + usableH * (1 - prev.absVal);
+      const x1 = (startIdx + i) * stepX;
+      const y1 = topPad + usableH * (1 - cur.absVal);
+      floatWaveCtx.strokeStyle = prev.color;
+      floatWaveCtx.lineWidth = 1.8;
+      floatWaveCtx.beginPath();
+      floatWaveCtx.moveTo(x0, y0);
+      floatWaveCtx.lineTo(x1, y1);
+      floatWaveCtx.stroke();
+    }
+
+    const last = floatWaveHistory[floatWaveHistory.length - 1];
+    const lx = (startIdx + floatWaveHistory.length - 1) * stepX;
+    const ly = topPad + usableH * (1 - last.absVal);
+    floatWaveCtx.fillStyle = last.color;
+    floatWaveCtx.fillRect(Math.round(lx) - 2, Math.round(ly) - 2, 4, 4);
+  }
+
+  function hexTo20(hex) {
+    const num = parseInt(hex.slice(1), 16);
+    return {
+      r: Math.round(((num >> 16) & 255) * 19 / 255) + 1,
+      g: Math.round(((num >> 8) & 255) * 19 / 255) + 1,
+      b: Math.round((num & 255) * 19 / 255) + 1
+    };
+  }
+
+  function hslTo20(h, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    let r1 = 0, g1 = 0, b1 = 0;
+    if (h < 60) { r1 = c; g1 = x; b1 = 0; }
+    else if (h < 120) { r1 = x; g1 = c; b1 = 0; }
+    else if (h < 180) { r1 = 0; g1 = c; b1 = x; }
+    else if (h < 240) { r1 = 0; g1 = x; b1 = c; }
+    else if (h < 300) { r1 = x; g1 = 0; b1 = c; }
+    else { r1 = c; g1 = 0; b1 = x; }
+    return {
+      r: Math.round((r1 + m) * 19) + 1,
+      g: Math.round((g1 + m) * 19) + 1,
+      b: Math.round((b1 + m) * 19) + 1
+    };
+  }
+
+  const q1to20 = (lv) => Math.round((lv - 1) * 255 / 19);
+  const cssRgb = (c) => `rgb(${q1to20(c.r)}, ${q1to20(c.g)}, ${q1to20(c.b)})`;
+  const fmt3 = (n) => String(n).padStart(3, '0');
+
+  function getDim() {
+    const sw = Math.max(2, Math.min(64, parseInt(screenWInput.value, 10) || 16));
+    const sh = Math.max(2, Math.min(64, parseInt(screenHInput.value, 10) || 10));
+    screenWInput.value = sw;
+    screenHInput.value = sh;
+    document.getElementById('total-cells-badge').textContent = `(共 ${sw * sh} 格)`;
+    return { sw, sh };
+  }
+
+  // 严格按照规范 初始化一维灯带显存：Cursor = 0（右上角 c=0, r=0），掩码 (0,0,0)
+  function initVram() {
+    const { sw, sh } = getDim();
+    vramStrip = Array.from({ length: sw * sh }, () => ({ r: 1, g: 1, b: 1 }));
+    cursor = 0;
+    dirtyMask = { r: false, g: false, b: false };
+    renderScrollMode = 126;
+    lastJumpOverlay = null;
+    resetCursorMotionMetrics();
+    txSeq = 0;
+    rxLastPolarity = 0;
+    busPendingPacket = null;
+    inFlightPacket = null;
+    packetQueue = [];
+  }
+
+  function advanceCursor(steps, total) {
+    if (total <= 0) return;
+    cursor = ((cursor + steps) % total + total) % total;
+  }
+
+  function switchMode(mode) {
+    currentSourceMode = mode;
+    if (mode === 'text') {
+      tabText.classList.add('active'); tabImage.classList.remove('active');
+      panelText.style.display = 'flex'; panelImage.style.display = 'none';
+      textSourceView.style.display = 'flex'; imageSourceView.style.display = 'none';
+      writeModeSelect.value = '127';
+      rebuildActiveSourceAndReset(true);
+    } else {
+      tabImage.classList.add('active'); tabText.classList.remove('active');
+      panelImage.style.display = 'flex'; panelText.style.display = 'none';
+      imageSourceView.style.display = 'grid'; textSourceView.style.display = 'none';
+      writeModeSelect.value = '126';
+      if (!loadedImg) createDefaultDemoImage();
+      else { setupCropCanvas(); resetCropToTarget(false); rebuildActiveSourceAndReset(true); }
+    }
+  }
+
+  tabText.addEventListener('click', () => switchMode('text'));
+  tabImage.addEventListener('click', () => switchMode('image'));
+
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [w, h] = btn.dataset.preset.split(',').map(Number);
+      screenWInput.value = w;
+      screenHInput.value = h;
+      if (currentSourceMode === 'image' && loadedImg) resetCropToTarget(false);
+      rebuildActiveSourceAndReset(true);
+    });
+  });
+
+  function buildTextSourceMatrix() {
+    const { sw, sh } = getDim();
+    const solidColor = hexTo20(fgColorInput.value);
+    const rawText = textInput.value.replace(/\r?\n/g, ' ') || ' ';
+    const aaMode = aaModeSelect.value;
+
+    const SS = 4;
+    const hiH = sh * SS;
+    const fontSize = Math.max(6, Math.round((sh - 1) * SS * 0.9));
+    const fontFamily = "'Microsoft YaHei', Consolas, sans-serif";
+
+    const mCanvas = document.createElement('canvas');
+    const mCtx = mCanvas.getContext('2d');
+    mCtx.font = `bold ${fontSize}px ${fontFamily}`;
+    const textW = mCtx.measureText(rawText).width;
+
+    const contentCols = Math.max(1, Math.ceil(textW / SS));
+    sourceWidth = contentCols + sw;
+
+    const hiW = sourceWidth * SS;
+    const hiCanvas = document.createElement('canvas');
+    hiCanvas.width = hiW;
+    hiCanvas.height = hiH;
+    const hiCtx = hiCanvas.getContext('2d');
+
+    hiCtx.fillStyle = '#000000';
+    hiCtx.fillRect(0, 0, hiW, hiH);
+    hiCtx.fillStyle = '#ffffff';
+    hiCtx.font = `bold ${fontSize}px ${fontFamily}`;
+    hiCtx.textBaseline = 'middle';
+    hiCtx.textAlign = 'left';
+    hiCtx.fillText(rawText, 0, hiH / 2 + SS * 0.3);
+
+    const hiData = hiCtx.getImageData(0, 0, hiW, hiH).data;
+    sourceMatrix = new Array(sourceWidth);
+    for (let x = 0; x < sourceWidth; x++) {
+      const col = new Array(sh);
+      const tx = Math.min(1, Math.max(0, x / Math.max(1, contentCols)));
+      for (let y = 0; y < sh; y++) {
+        let sum = 0;
+        for (let sy = 0; sy < SS; sy++) {
+          for (let sx = 0; sx < SS; sx++) {
+            const idx = ((y * SS + sy) * hiW + (x * SS + sx)) * 4;
+            sum += hiData[idx] / 255.0;
+          }
+        }
+        let alpha = sum / (SS * SS);
+        if (aaMode === 'crisp') alpha = alpha >= 0.45 ? 1.0 : 0.0;
+        else alpha = Math.pow(alpha, 0.85);
+
+        let fg = solidColor;
+        if (isRainbowGradient) {
+          const hue = (tx * 360 * 1.5 + (y / sh) * 55) % 360;
+          fg = hslTo20(hue, 1.0, 0.52);
+        }
+        col[y] = {
+          r: Math.round(1 + (fg.r - 1) * alpha),
+          g: Math.round(1 + (fg.g - 1) * alpha),
+          b: Math.round(1 + (fg.b - 1) * alpha)
+        };
+      }
+      sourceMatrix[x] = col;
+    }
+    document.getElementById('src-pane-title').textContent = `1. 【文本离屏长带】左→右依次喂入最右列 c=0 (${sourceWidth}×${sh})`;
+  }
+
+  function createDefaultDemoImage() {
+    const c = document.createElement('canvas');
+    c.width = 160; c.height = 100;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, 160, 100);
+
+    const grad = ctx.createLinearGradient(10, 10, 150, 90);
+    grad.addColorStop(0, '#ff1e1e');
+    grad.addColorStop(0.25, '#facc15');
+    grad.addColorStop(0.5, '#22c55e');
+    grad.addColorStop(0.75, '#06b6d4');
+    grad.addColorStop(1, '#a855f7');
+    ctx.fillStyle = grad;
+    ctx.fillRect(12, 10, 136, 26);
+
+    for (let i = 0; i < 8; i++) {
+      const v = Math.round((i / 7) * 255);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(12 + i * 17, 46, 15, 16);
+    }
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(12, 70, 42, 18);
+    ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(95, 79, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4ade80'; ctx.fillRect(120, 70, 28, 18);
+
+    const img = new Image();
+    img.onload = () => {
+      loadedImg = img;
+      setupCropCanvas();
+      resetCropToTarget(false);
+      rebuildActiveSourceAndReset(true);
+    };
+    img.src = c.toDataURL('image/png');
+  }
+
+  document.getElementById('btn-upload').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) loadImageFile(e.target.files[0]);
+  });
+
+  imgCropStage.addEventListener('dragover', (e) => { e.preventDefault(); imgCropStage.classList.add('dragover'); });
+  imgCropStage.addEventListener('dragleave', () => imgCropStage.classList.remove('dragover'));
+  imgCropStage.addEventListener('drop', (e) => {
+    e.preventDefault(); imgCropStage.classList.remove('dragover');
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]);
+  });
+
+  function loadImageFile(file) {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        loadedImg = img; setupCropCanvas(); resetCropToTarget(false); rebuildActiveSourceAndReset(true);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function setupCropCanvas() {
+    if (!loadedImg) return;
+    const maxW = Math.max(120, imgCropStage.clientWidth - 16);
+    const maxH = Math.max(120, imgCropStage.clientHeight - 16);
+    dispScale = Math.min(maxW / loadedImg.width, maxH / loadedImg.height, 1);
+    if (loadedImg.width < maxW * 0.55 && loadedImg.height < maxH * 0.55) {
+      dispScale = Math.min(maxW / loadedImg.width, maxH / loadedImg.height, 6);
+    }
+    imgCropCanvas.width = Math.round(loadedImg.width * dispScale);
+    imgCropCanvas.height = Math.round(loadedImg.height * dispScale);
+  }
+
+  function resetCropToTarget(use1to1) {
+    if (!loadedImg) return;
+    const { sw, sh } = getDim();
+    const aspect = sw / sh;
+    let cw, ch;
+    if (use1to1 && sw <= loadedImg.width && sh <= loadedImg.height) { cw = sw; ch = sh; }
+    else if (loadedImg.width / loadedImg.height > aspect) { ch = loadedImg.height; cw = ch * aspect; }
+    else { cw = loadedImg.width; ch = cw / aspect; }
+    crop = { x: Math.max(0, (loadedImg.width - cw) / 2), y: Math.max(0, (loadedImg.height - ch) / 2), w: cw, h: ch };
+    drawCropOverlay();
+  }
+
+  function clampCrop() {
+    if (!loadedImg) return;
+    const { sw, sh } = getDim();
+    const aspect = sw / sh;
+    if (crop.w > loadedImg.width) { crop.w = loadedImg.width; crop.h = crop.w / aspect; }
+    if (crop.h > loadedImg.height) { crop.h = loadedImg.height; crop.w = crop.h * aspect; }
+    if (crop.w < 1) { crop.w = 1; crop.h = 1 / aspect; }
+    crop.x = Math.max(0, Math.min(loadedImg.width - crop.w, crop.x));
+    crop.y = Math.max(0, Math.min(loadedImg.height - crop.h, crop.y));
+  }
+
+  function drawCropOverlay() {
+    if (!loadedImg) return;
+    imgCropCtx.imageSmoothingEnabled = false;
+    imgCropCtx.clearRect(0, 0, imgCropCanvas.width, imgCropCanvas.height);
+    imgCropCtx.drawImage(loadedImg, 0, 0, imgCropCanvas.width, imgCropCanvas.height);
+
+    const dx = crop.x * dispScale, dy = crop.y * dispScale, dw = crop.w * dispScale, dh = crop.h * dispScale;
+    imgCropCtx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+    imgCropCtx.fillRect(0, 0, imgCropCanvas.width, dy);
+    imgCropCtx.fillRect(0, dy + dh, imgCropCanvas.width, imgCropCanvas.height - (dy + dh));
+    imgCropCtx.fillRect(0, dy, dx, dh);
+    imgCropCtx.fillRect(dx + dw, dy, imgCropCanvas.width - (dx + dw), dh);
+
+    imgCropCtx.strokeStyle = '#38bdf8'; imgCropCtx.lineWidth = 2; imgCropCtx.strokeRect(dx, dy, dw, dh);
+    imgCropCtx.fillStyle = '#ffffff'; imgCropCtx.fillRect(dx + dw - 6, dy + dh - 6, 6, 6);
+  }
+
+  imgCropCanvas.addEventListener('mousedown', (e) => {
+    if (!loadedImg) return;
+    const rect = imgCropCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) / dispScale, my = (e.clientY - rect.top) / dispScale;
+    const handleRadius = 12 / dispScale;
+    const nearBR = Math.abs(mx - (crop.x + crop.w)) <= handleRadius && Math.abs(my - (crop.y + crop.h)) <= handleRadius;
+    if (nearBR) dragAction = 'resize';
+    else if (mx >= crop.x && mx <= crop.x + crop.w && my >= crop.y && my <= crop.y + crop.h) dragAction = 'move';
+    else { crop.x = mx - crop.w / 2; crop.y = my - crop.h / 2; clampCrop(); drawCropOverlay(); dragAction = 'move'; }
+    dragStart = { mx, my, cx: crop.x, cy: crop.y, cw: crop.w, ch: crop.h };
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!dragAction || !loadedImg) return;
+    const rect = imgCropCanvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) / dispScale, my = (e.clientY - rect.top) / dispScale;
+    const dx = mx - dragStart.mx, dy = my - dragStart.my;
+    if (dragAction === 'move') { crop.x = dragStart.cx + dx; crop.y = dragStart.cy + dy; }
+    else if (dragAction === 'resize') {
+      const { sw, sh } = getDim();
+      const aspect = sw / sh;
+      let newW = Math.max(2, dragStart.cw + dx), newH = newW / aspect;
+      if (dragStart.cx + newW > loadedImg.width) { newW = loadedImg.width - dragStart.cx; newH = newW / aspect; }
+      if (dragStart.cy + newH > loadedImg.height) { newH = loadedImg.height - dragStart.cy; newW = newH * aspect; }
+      crop.w = newW; crop.h = newH;
+    }
+    clampCrop(); drawCropOverlay();
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (dragAction) { dragAction = null; rebuildActiveSourceAndReset(isPlaying); }
+  });
+
+  function buildImageSourceMatrix() {
+    if (!loadedImg) return;
+    const { sw, sh } = getDim();
+    const mode = sampleModeSelect.value;
+
+    const tempCanvas = document.createElement('canvas');
+    tempCanvas.width = loadedImg.width; tempCanvas.height = loadedImg.height;
+    const tempCtx = tempCanvas.getContext('2d');
+    tempCtx.drawImage(loadedImg, 0, 0);
+    const srcData = tempCtx.getImageData(0, 0, loadedImg.width, loadedImg.height).data;
+
+    const exactCanvas = document.createElement('canvas');
+    exactCanvas.width = sw; exactCanvas.height = sh;
+    const exactCtx = exactCanvas.getContext('2d');
+    const outImgData = exactCtx.createImageData(sw, sh);
+
+    sourceWidth = sw;
+    sourceMatrix = Array.from({ length: sw }, () => new Array(sh));
+    const usedColorSet = new Set();
+
+    for (let px = 0; px < sw; px++) {
+      for (let py = 0; py < sh; py++) {
+        let r8 = 0, g8 = 0, b8 = 0;
+        if (mode === 'nearest') {
+          const sx = Math.min(loadedImg.width - 1, Math.floor(crop.x + ((px + 0.5) / sw) * crop.w));
+          const sy = Math.min(loadedImg.height - 1, Math.floor(crop.y + ((py + 0.5) / sh) * crop.h));
+          const idx = (sy * loadedImg.width + sx) * 4;
+          r8 = srcData[idx]; g8 = srcData[idx + 1]; b8 = srcData[idx + 2];
+        } else {
+          const x0 = Math.floor(crop.x + (px / sw) * crop.w);
+          const x1 = Math.max(x0 + 1, Math.floor(crop.x + ((px + 1) / sw) * crop.w));
+          const y0 = Math.floor(crop.y + (py / sh) * crop.h);
+          const y1 = Math.max(y0 + 1, Math.floor(crop.y + ((py + 1) / sh) * crop.h));
+          let sumR = 0, sumG = 0, sumB = 0, count = 0;
+          for (let sy = y0; sy < Math.min(loadedImg.height, y1); sy++) {
+            for (let sx = x0; sx < Math.min(loadedImg.width, x1); sx++) {
+              const idx = (sy * loadedImg.width + sx) * 4;
+              sumR += srcData[idx]; sumG += srcData[idx + 1]; sumB += srcData[idx + 2]; count++;
+            }
+          }
+          if (count > 0) { r8 = sumR / count; g8 = sumG / count; b8 = sumB / count; }
+        }
+        const rLv0 = Math.round((r8 / 255) * 19);
+        const gLv0 = Math.round((g8 / 255) * 19);
+        const bLv0 = Math.round((b8 / 255) * 19);
+
+        const oIdx = (py * sw + px) * 4;
+        outImgData.data[oIdx] = Math.round((rLv0 * 255) / 19);
+        outImgData.data[oIdx + 1] = Math.round((gLv0 * 255) / 19);
+        outImgData.data[oIdx + 2] = Math.round((bLv0 * 255) / 19);
+        outImgData.data[oIdx + 3] = 255;
+
+        const cObj = { r: rLv0 + 1, g: gLv0 + 1, b: bLv0 + 1 };
+        sourceMatrix[px][py] = cObj;
+        usedColorSet.add(`${cObj.r},${cObj.g},${cObj.b}`);
+      }
+    }
+    exactCtx.putImageData(outImgData, 0, 0);
+    window._lastExactCanvas = exactCanvas;
+    document.getElementById('src-pane-title').textContent = `1. 【图像源】裁切与 8,000 色量化 (${sw}×${sh} | 命中 ${usedColorSet.size} 色)`;
+  }
+
+  function rebuildActiveSourceAndReset(autoStart = false) {
+    stopPlay();
+    if (currentSourceMode === 'text') buildTextSourceMatrix();
+    else buildImageSourceMatrix();
+
+    initVram();
+    fedColumnsCount = 0;
+    const mode = parseInt(writeModeSelect.value, 10);
+    const { sw } = getDim();
+    lastFedColIndex = (mode === 127) ? 0 : (sw - 1);
+    recomputeAdaptiveClock(0);
+    renderAllViews();
+    if (autoStart) startPlay();
+  }
+
+  // =====================================================================
+  // 发包器编码打包（完全利用 v2.3 掩码隐式进格 + 右上角 Cursor=0 列主序）：
+  // - 127 左移滚动：每列发 127（左移整屏、清最右列 c=0、游标归 0），然后从 r=0..H-1 写入该列
+  // - 126 静态写入：首列发 126，按 c = 0 -> W-1（屏幕最右列到最左列）连续光栅扫满全屏
+  // - 掩码隐式进格优化：
+  //   * 灰阶 (061~080)：自动结算上格并写满 RGB 后立刻自动 Cursor++（省掉 081）
+  //   * RGB (001~060)：若上一格有未结算通道，发本格首个通道时会自动触发上一格 Cursor++！
+  //     仅当当前格写完 RGB 后，下一格需要用 081~085 跳空、或已到本列最后一格准备发 127 时，
+  //     才显式补发一包 081 结算当前格！
+  // =====================================================================
+  function enqueueNextColumn() {
+    const { sw, sh } = getDim();
+    if (!sourceMatrix.length) return false;
+
+    const mode = parseInt(writeModeSelect.value, 10);
+    const useSmartOpt = greedyTxCheck.checked;
+
+    if (fedColumnsCount >= sourceWidth) {
+      if (loopStreamCheck.checked) {
+        fedColumnsCount = 0;
+      } else {
+        stopPlay();
+        return false;
+      }
+    }
+
+    let colIdx = 0;
+    let targetColIndexC = 0; // 协议列号 c ∈ [0, W-1]，0=最右列
+
+    if (mode === 127) {
+      // 127左移滚动：长带从左到右 (0 -> sourceWidth-1) 依次推入屏幕最右列 c=0
+      colIdx = fedColumnsCount;
+      targetColIndexC = 0;
+      packetQueue.push({
+        code: 127,
+        desc: `127 左移滚动 (最左列顶出, c=0清黑待写源列[${colIdx}], Cursor→0)`
+      });
+    } else {
+      // 126静态模式：协议从最右列 c=0 扫向最左列 c=W-1，对应屏幕物理 X = (sw - 1) - c
+      targetColIndexC = fedColumnsCount % sw;
+      colIdx = (sw - 1) - targetColIndexC;
+      if (targetColIndexC === 0) {
+        packetQueue.push({
+          code: 126,
+          desc: `126 常规静止模式 (光栅自右上角 Cursor=0 [c=0→${sw - 1}] 扫屏)`
+        });
+      }
+    }
+
+    lastFedColIndex = colIdx;
+    fedColumnsCount++;
+
+    const targetColPixels = sourceMatrix[colIdx];
+    const currentBaseCol = (mode === 127)
+      ? Array.from({ length: sh }, () => ({ r: 1, g: 1, b: 1 }))
+      : Array.from({ length: sh }, (_, r) => {
+          const cell = vramStrip[targetColIndexC * sh + r] || { r: 1, g: 1, b: 1 };
+          return { r: cell.r, g: cell.g, b: cell.b };
+        });
+
+    const stepTable = [
+      { step: 10, code: 85, label: 'Step +10' },
+      { step: 5,  code: 84, label: 'Step +5' },
+      { step: 3,  code: 83, label: 'Step +3' },
+      { step: 2,  code: 82, label: 'Step +2' },
+      { step: 1,  code: 81, label: 'Step +1' }
+    ];
+
+    let hasUnsettledRgbMask = false; // 追踪接收端当前游标格是否还有未结算的 RGB 掩码
+
+    let r = 0;
+    while (r < sh) {
+      let skipRun = 0;
+      while (r + skipRun < sh) {
+        const dst = targetColPixels[r + skipRun];
+        const cur = currentBaseCol[r + skipRun];
+        if (dst.r === cur.r && dst.g === cur.g && dst.b === cur.b) skipRun++;
+        else break;
+      }
+
+      if (skipRun > 0) {
+        // 如果上一格留下了未结算的 RGB 掩码，首条 081~085 指令在规范【情况 C】中会先自动执行 Cursor++ 结算上一格，再向后跳 step 格！
+        let rem = skipRun;
+        for (const st of stepTable) {
+          while (rem >= st.step) {
+            const settleNote = hasUnsettledRgbMask ? ' (含结算上格+1)' : '';
+            packetQueue.push({
+              code: st.code,
+              step: st.step,
+              desc: `${st.label} 跳过未变像素${settleNote} (c=${targetColIndexC}, r:${r}→${Math.min(sh, r + st.step)})`
+            });
+            hasUnsettledRgbMask = false;
+            r += st.step;
+            rem -= st.step;
+          }
+        }
+        continue;
+      }
+
+      const dst = targetColPixels[r];
+      const cur = currentBaseCol[r];
+
+      if (useSmartOpt && dst.r === dst.g && dst.g === dst.b) {
+        // 【情况 B】原生灰阶 061~080：若上格有掩码先自动 Cursor++，写完本格后再次自动 Cursor++！
+        packetQueue.push({
+          code: 60 + dst.r,
+          desc: `灰阶直写 Gray=${dst.r} (c=${targetColIndexC}, r=${r}, 写完自动Cursor++)`
+        });
+        hasUnsettledRgbMask = false;
+        r++;
+      } else {
+        // 【情况 A】RGB 分通道写入：
+        // 若上一格留下了未结算的 RGB 掩码，为了确保通道冲突触发隐式 Cursor++，
+        // 优先发送上一格已写过的同色通道（或三通道全发必定与上一格至少一个通道冲突！）
+        const channelsToSend = [];
+        if (dst.r !== cur.r) channelsToSend.push({ code: dst.r, label: `R=${dst.r}` });
+        if (dst.g !== cur.g) channelsToSend.push({ code: 20 + dst.g, label: `G=${dst.g}` });
+        if (dst.b !== cur.b) channelsToSend.push({ code: 40 + dst.b, label: `B=${dst.b}` });
+
+        // 兜底：若上一格只写了单通道（比如只改了 R），而本格只改了另一个不同通道（比如只改了 G），
+        // 两者掩码无冲突不会触发隐式进格，此时先发一包 081 结算上一格，再写本格 G
+        if (hasUnsettledRgbMask && channelsToSend.length === 1) {
+          packetQueue.push({
+            code: 81,
+            step: 1,
+            desc: `Step +1 结算单通道像素并下移 (c=${targetColIndexC}, r=${r})`
+          });
+          hasUnsettledRgbMask = false;
+        }
+
+        for (let i = 0; i < channelsToSend.length; i++) {
+          const ch = channelsToSend[i];
+          const implicitNote = (i === 0 && hasUnsettledRgbMask) ? ' [冲突触发隐式Cursor++]' : '';
+          packetQueue.push({
+            code: ch.code,
+            desc: `通道 ${ch.label} (c=${targetColIndexC}, r=${r})${implicitNote}`
+          });
+        }
+        hasUnsettledRgbMask = true;
+        r++;
+      }
+    }
+
+    // 在 127 滚动模式下，一列写完后紧接着会发下一包的 127（【情况 D】会自动结算并归零），无需多余 081；
+    // 126 静态模式下，列末的最后一格如果还有未结算掩码，下一列首格若为跳过或新格也会自动结算，仅在全屏最后一格补一包 081 收尾
+    if (mode === 126 && targetColIndexC === sw - 1 && hasUnsettledRgbMask) {
+      packetQueue.push({
+        code: 81,
+        step: 1,
+        desc: `Step +1 收尾全屏末格并回卷 Cursor=0`
+      });
+    }
+
+    return true;
+  }
+
+  function recordRate(arr) {
+    const now = performance.now();
+    arr.push(now);
+    while (arr.length > 0 && arr[0] < now - 1000) arr.shift();
+  }
+
+  function updateRatesDisplay() {
+    const now = performance.now();
+    const cutoff = now - 1000;
+    while (txTimestamps.length > 0 && txTimestamps[0] < cutoff) txTimestamps.shift();
+    while (rxTimestamps.length > 0 && rxTimestamps[0] < cutoff) rxTimestamps.shift();
+    while (duplexTimestamps.length > 0 && duplexTimestamps[0] < cutoff) duplexTimestamps.shift();
+
+    document.getElementById('rate-tx').textContent = `${txTimestamps.length.toFixed(1)} msgs/s`;
+    document.getElementById('rate-rx').textContent = `${rxTimestamps.length.toFixed(1)} msgs/s`;
+    document.getElementById('rate-duplex').textContent = `${duplexTimestamps.length.toFixed(1)} msgs/s`;
+  }
+  setInterval(updateRatesDisplay, 150);
+
+  function appendLog(el, htmlLine, channelType) {
+    if (channelType === 'tx') recordRate(txTimestamps);
+    else if (channelType === 'rx') recordRate(rxTimestamps);
+    else if (channelType === 'duplex') {
+      recordRate(duplexTimestamps);
+      duplexTotal++;
+      document.getElementById('duplex-count').textContent = `${duplexTotal}`;
+    }
+    if (isCopyFreezeMode) return;
+    const div = document.createElement('div');
+    div.innerHTML = htmlLine;
+    el.appendChild(div);
+    while (el.childNodes.length > 100) el.removeChild(el.firstChild);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function copyTextWithFeedback(btnEl, text) {
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btnEl.textContent;
+      btnEl.textContent = '已复制!';
+      btnEl.style.borderColor = '#4ade80';
+      btnEl.style.color = '#4ade80';
+      setTimeout(() => { btnEl.textContent = orig; btnEl.style.borderColor = ''; btnEl.style.color = ''; }, 1200);
+    });
+  }
+
+  document.getElementById('copy-tx-btn').addEventListener('click', (e) => copyTextWithFeedback(e.target, logTxEl.innerText));
+  document.getElementById('copy-rx-btn').addEventListener('click', (e) => copyTextWithFeedback(e.target, logRxEl.innerText));
+  document.getElementById('copy-duplex-btn').addEventListener('click', (e) => copyTextWithFeedback(e.target, logDuplexEl.innerText));
+
+  btnCopyAll.addEventListener('click', (e) => {
+    const combined =
+      `=== [1. 上行 TX 日志 (${document.getElementById('rate-tx').textContent})] ===\n` + logTxEl.innerText +
+      `\n\n=== [2. 下行 RX 日志 (${document.getElementById('rate-rx').textContent})] ===\n` + logRxEl.innerText +
+      `\n\n=== [3. 混合双工时序 (${document.getElementById('rate-duplex').textContent})] ===\n` + logDuplexEl.innerText;
+    copyTextWithFeedback(e.target, combined);
+  });
+
+  btnCopyFreeze.addEventListener('click', () => {
+    isCopyFreezeMode = !isCopyFreezeMode;
+    const panes = [document.getElementById('pane-tx'), document.getElementById('pane-rx'), document.getElementById('pane-duplex')];
+    if (isCopyFreezeMode) {
+      wasPlayingBeforeFreeze = isPlaying;
+      stopPlay();
+      btnCopyFreeze.textContent = '便捷复制模式：已锁定 (点击恢复)';
+      btnCopyFreeze.classList.add('copy-active');
+      panes.forEach(p => p.classList.add('copy-mode-highlight'));
+    } else {
+      btnCopyFreeze.textContent = '便捷复制模式：关闭 (实时滚屏)';
+      btnCopyFreeze.classList.remove('copy-active');
+      panes.forEach(p => p.classList.remove('copy-mode-highlight'));
+      if (wasPlayingBeforeFreeze) startPlay();
+    }
+  });
+
+  function transmitNextPacket(forceStep = false) {
+    const now = performance.now();
+    const timeoutMs = useAdaptiveClock ? currentAdaptiveTimeoutMs : Math.max(15, parseInt(ackTimeoutInput.value, 10) || 60);
+    const ts = new Date().toISOString().slice(14, 22);
+
+    if (useAckFlowControl && inFlightPacket !== null) {
+      if (!forceStep && (now - inFlightPacket.lastSentAt < timeoutMs)) return;
+
+      inFlightPacket.retryCount++;
+      inFlightPacket.lastSentAt = now;
+      txPacketsTotal++;
+      retransmitCount++;
+      updateLossStats();
+      recomputeAdaptiveClock(inFlightPacket.retryCount);
+
+      document.getElementById('tx-count').textContent = `${txPacketsTotal}`;
+      document.getElementById('mon-code').textContent = `${inFlightPacket.sign}${fmt3(inFlightPacket.code)} [ARQ重传#${inFlightPacket.retryCount}]`;
+      pushFloatWaveSample(Math.abs(inFlightPacket.busFloat), codeToFloatColor(inFlightPacket.code));
+      busPendingPacket = inFlightPacket;
+
+      appendLog(logTxEl,
+        `<span class="dim-text">[${ts}]</span> <span class="retry-tag">↻ RETRY #${inFlightPacket.seq} [${inFlightPacket.sign}${fmt3(inFlightPacket.code)}]</span> (第${inFlightPacket.retryCount}次, 保持原极性) → ${inFlightPacket.desc}`, 'tx');
+      appendLog(logDuplexEl,
+        `<span class="dim-text">[${ts}]</span> <span class="retry-tag">↻ 超时(${currentAdaptiveTimeoutMs}ms)未收ACK, 重传 TX:#${inFlightPacket.seq}[${inFlightPacket.sign}${fmt3(inFlightPacket.code)}]</span>`, 'duplex');
+
+      scheduleModelReceive(inFlightPacket);
+      return;
+    }
+
+    if (packetQueue.length === 0) {
+      if (!enqueueNextColumn()) return;
+    }
+
+    const item = packetQueue.shift();
+    txSeq++;
+    txPacketsTotal++;
+    recomputeAdaptiveClock(0);
+
+    const polarity = (txSeq % 2 === 1) ? 1 : -1;
+    const busFloat = polarity * (item.code / 127.0);
+    const signStr = polarity > 0 ? '+' : '-';
+    const codeStr = fmt3(item.code);
+
+    document.getElementById('mon-float').textContent = `${busFloat >= 0 ? '+' : ''}${busFloat.toFixed(6)}f (|f|=${Math.abs(busFloat).toFixed(4)})`;
+    pushFloatWaveSample(Math.abs(busFloat), codeToFloatColor(item.code));
+    document.getElementById('mon-seq').textContent = `#${txSeq} | ${polarity > 0 ? '奇数正极性 (+)' : '偶数负极性 (-)'}`;
+    document.getElementById('mon-code').textContent = `${signStr}${codeStr} (${item.desc.slice(0, 14)})`;
+    document.getElementById('tx-count').textContent = `${txPacketsTotal}`;
+
+    if (busPendingPacket !== null) {
+      overwrittenCount++;
+      updateLossStats();
+      appendLog(logDuplexEl, `<span class="dim-text">[${ts}]</span> <span class="err-tag">⚠ 盲发总线顶包覆盖!</span> 上一包 #${busPendingPacket.seq} 未采样即被覆盖！`, 'duplex');
+    }
+
+    const pktObj = {
+      seq: txSeq, polarity, sign: signStr, code: item.code,
+      busFloat, desc: item.desc, firstSentAt: now, lastSentAt: now, retryCount: 0
+    };
+    busPendingPacket = pktObj;
+    inFlightPacket = pktObj;
+
+    appendLog(logTxEl,
+      `<span class="dim-text">[${ts}]</span> <span class="tx-tag">TX #${txSeq} [${signStr}${codeStr}]</span> Float=${busFloat >= 0 ? '+' : ''}${busFloat.toFixed(4)}f → ${item.desc}`, 'tx');
+    scheduleModelReceive(pktObj);
+  }
+
+  function scheduleModelReceive(pktObj) {
+    const baseLatency = Math.max(0, parseInt(rxLatencyInput.value, 10) || 0);
+    const lagExtra = isModelLagging ? (160 + Math.random() * 240) : 0;
+    const totalDelay = baseLatency + lagExtra;
+
+    if (totalDelay > 35) {
+      const rxStateEl = document.getElementById('mon-rx-state');
+      rxStateEl.textContent = isModelLagging ? `模型卡顿中 (${Math.round(totalDelay)}ms)` : `帧渲染中 (${Math.round(totalDelay)}ms)`;
+      rxStateEl.style.color = isModelLagging ? '#f87171' : '#f59e0b';
+    }
+
+    const attemptSnapshot = pktObj.retryCount;
+    setTimeout(() => receiveOnModel(pktObj, attemptSnapshot), totalDelay);
+  }
+
+  // =====================================================================
+  // 模型端接收状态机（严格逐条实现《光栅游标与三通道步进规范 v2.3》）
+  // =====================================================================
+  function receiveOnModel(pkt, attemptSnapshot) {
+    const ts = new Date().toISOString().slice(14, 22);
+    if (busPendingPacket !== pkt || pkt.retryCount !== attemptSnapshot) return;
+
+    const dropPct = Math.max(0, Math.min(90, parseInt(dropRateInput.value, 10) || 0));
+    if (dropPct > 0 && Math.random() * 100 < dropPct) {
+      busPendingPacket = null;
+      appendLog(logRxEl, `<span class="dim-text">[${ts}]</span> <span class="err-tag">RX DROP #${pkt.seq}</span> 模型掉帧未采样 [${pkt.sign}${fmt3(pkt.code)}]`, 'rx');
+      appendLog(logDuplexEl, `<span class="dim-text">[${ts}]</span> <span class="tx-tag">TX:#${pkt.seq}(${pkt.sign}${fmt3(pkt.code)})</span> <span class="err-tag">✕ 掉帧无ACK (等待超时重传)</span>`, 'duplex');
+      return;
+    }
+
+    busPendingPacket = null;
+    if (inFlightPacket === pkt) inFlightPacket = null;
+
+    const ackNow = performance.now();
+    if (lastAckCompletedAt !== null) {
+      const gap = ackNow - lastAckCompletedAt;
+      if (gap > 0 && gap < 5000) {
+        measuredPktIntervalsMs.push(gap);
+        if (measuredPktIntervalsMs.length > 40) measuredPktIntervalsMs.shift();
+      }
+    }
+    lastAckCompletedAt = ackNow;
+
+    const rtt = Math.round(performance.now() - pkt.firstSentAt);
+    updateAdaptiveClockFromRtt(rtt);
+
+    rxAcksTotal++;
+    document.getElementById('rx-count').textContent = `${rxAcksTotal}`;
+
+    let parityWarn = '';
+    if (pkt.code !== 0 && rxLastPolarity !== 0 && pkt.polarity === rxLastPolarity) {
+      parityErrorCount++;
+      updateLossStats();
+      parityWarn = ` <span class="err-tag">[极性同向! 检测到中间丢包]</span>`;
+    }
+    rxLastPolarity = (pkt.code === 0) ? 0 : pkt.polarity;
+
+    const { sw, sh } = getDim();
+    const total = sw * sh;
+    const code = pkt.code;
+    lastJumpOverlay = null;
+    let rxResultText = '';
+    let movedPixels = 0;
+
+    const beforeCursor = cursor;
+    const hasAnyDirty = () => dirtyMask.r || dirtyMask.g || dirtyMask.b;
+    const settleMaskIfDirty = () => {
+      if (hasAnyDirty()) {
+        advanceCursor(1, total);
+        dirtyMask = { r: false, g: false, b: false };
+        movedPixels += 1;
+        return true;
+      }
+      return false;
+    };
+
+    const coordLabel = (cur) => {
+      const c = Math.floor(cur / sh);
+      const r = cur % sh;
+      return `Idx=${cur}(c=${c},r=${r})`;
+    };
+
+    if (code === 0) {
+      // 系统大复位 (000)
+      initVram();
+      rxResultText = '000 系统大复位: 显存清空, Cursor=0 (右上角 c=0,r=0), 掩码归零, 模式126';
+    } else if (code >= 1 && code <= 20) {
+      // 【情况 A】R 通道 (001~020)
+      let implicit = false;
+      if (dirtyMask.r) {
+        advanceCursor(1, total);
+        dirtyMask = { r: false, g: false, b: false };
+        movedPixels += 1;
+        implicit = true;
+      }
+      vramStrip[cursor].r = code;
+      dirtyMask.r = true;
+      rxResultText = `${implicit ? '冲突进格→' : ''}${coordLabel(cursor)}.R←${code} Mask=(${+dirtyMask.r},${+dirtyMask.g},${+dirtyMask.b})`;
+    } else if (code >= 21 && code <= 40) {
+      // 【情况 A】G 通道 (021~040)
+      const gVal = code - 20;
+      let implicit = false;
+      if (dirtyMask.g) {
+        advanceCursor(1, total);
+        dirtyMask = { r: false, g: false, b: false };
+        movedPixels += 1;
+        implicit = true;
+      }
+      vramStrip[cursor].g = gVal;
+      dirtyMask.g = true;
+      rxResultText = `${implicit ? '冲突进格→' : ''}${coordLabel(cursor)}.G←${gVal} Mask=(${+dirtyMask.r},${+dirtyMask.g},${+dirtyMask.b})`;
+    } else if (code >= 41 && code <= 60) {
+      // 【情况 A】B 通道 (041~060)
+      const bVal = code - 40;
+      let implicit = false;
+      if (dirtyMask.b) {
+        advanceCursor(1, total);
+        dirtyMask = { r: false, g: false, b: false };
+        movedPixels += 1;
+        implicit = true;
+      }
+      vramStrip[cursor].b = bVal;
+      dirtyMask.b = true;
+      rxResultText = `${implicit ? '冲突进格→' : ''}${coordLabel(cursor)}.B←${bVal} Mask=(${+dirtyMask.r},${+dirtyMask.g},${+dirtyMask.b})`;
+    } else if (code >= 61 && code <= 80) {
+      // 【情况 B】原生灰阶直写 (061~080)：若掩码非零先 Cursor++，写满 RGB 后立刻再次 Cursor++
+      const g = code - 60;
+      const settled = settleMaskIfDirty();
+      const targetPos = cursor;
+      vramStrip[targetPos] = { r: g, g: g, b: g };
+      advanceCursor(1, total);
+      dirtyMask = { r: false, g: false, b: false };
+      movedPixels += 1;
+      rxResultText = `${settled ? '结算上格→' : ''}${coordLabel(targetPos)}←灰阶(${g}), 自动进格→${coordLabel(cursor)}`;
+    } else if (code >= 81 && code <= 85) {
+      // 【情况 C】显式多级步进/保持指令 (081~085)
+      const stepMap = { 81: 1, 82: 2, 83: 3, 84: 5, 85: 10 };
+      const st = stepMap[code];
+      const settled = settleMaskIfDirty();
+      const jumpStart = cursor;
+      advanceCursor(st, total);
+      movedPixels += st;
+      if (st > 1) {
+        lastJumpOverlay = { startCursor: jumpStart, count: st };
+      }
+      rxResultText = `${settled ? '结算上格+' : ''}Step+${st} → ${coordLabel(cursor)}`;
+    } else if (code === 126) {
+      // 【情况 D】常规静止模式 (126)
+      const settled = settleMaskIfDirty();
+      renderScrollMode = 126;
+      rxResultText = `${settled ? '结算上格→' : ''}模式126 (常规静态光栅写入, ${coordLabel(cursor)})`;
+    } else if (code === 127) {
+      // 【情况 D】硬件左移滚动 (127)：
+      // 整屏显存向左平移 1 列（即原 c=0..W-2 向左移至 c=1..W-1，最左列 c=W-1 被顶出丢弃，
+      // 最右侧新列 c=0 [索引 0 .. H-1] 清空为黑准备写入），同时游标重置为右上角 Cursor = 0！
+      settleMaskIfDirty();
+      renderScrollMode = 127;
+      for (let c = sw - 1; c >= 1; c--) {
+        for (let r = 0; r < sh; r++) {
+          vramStrip[c * sh + r] = { ...vramStrip[(c - 1) * sh + r] };
+        }
+      }
+      for (let r = 0; r < sh; r++) {
+        vramStrip[r] = { r: 1, g: 1, b: 1 };
+      }
+      cursor = 0;
+      dirtyMask = { r: false, g: false, b: false };
+      movedPixels = 1;
+      rxResultText = `127 左移滚动: 最左列c=${sw - 1}顶出, 最右列c=0清黑, Cursor=0 (右上角)`;
+    }
+
+    if (movedPixels > 0 || cursor !== beforeCursor) {
+      recordCursorMotion(beforeCursor, cursor, Math.max(movedPixels, Math.abs(cursor - beforeCursor)));
+    }
+
+    const rxStateEl = document.getElementById('mon-rx-state');
+    rxStateEl.textContent = `${isModelLagging ? 'ARQ同步' : 'SYNCED'} | Mask=(${+dirtyMask.r},${+dirtyMask.g},${+dirtyMask.b})`;
+    rxStateEl.style.color = isModelLagging ? '#f59e0b' : '#4ade80';
+
+    const retryNote = pkt.retryCount > 0 ? ` <span class="retry-tag">[经${pkt.retryCount}次重传]</span>` : '';
+    appendLog(logRxEl, `<span class="dim-text">[${ts}]</span> <span class="rx-tag">RX ACK#${pkt.seq}</span> (${rtt}ms) → ${rxResultText}${retryNote}${parityWarn}`, 'rx');
+    appendLog(logDuplexEl, `<span class="dim-text">[${ts}]</span> <span class="tx-tag">TX:#${pkt.seq}[${pkt.sign}${fmt3(code)}]</span> <span class="dim-text">⇄</span> <span class="rx-tag">RX(${rtt}ms):</span>${rxResultText}${retryNote}${parityWarn}`, 'duplex');
+
+    updateFloatWaveColorReadout();
+    renderAllViews();
+  }
+
+  function updateLossStats() {
+    const el = document.getElementById('mon-loss');
+    el.textContent = `重传 ${retransmitCount} | 顶包 ${overwrittenCount} | 失步 ${parityErrorCount}`;
+    el.style.color = (overwrittenCount > 0 || parityErrorCount > 0) ? '#f87171' : (retransmitCount > 0 ? '#fb923c' : '#a1a1aa');
+  }
+
+  function sendReset000() {
+    stopPlay();
+    initVram();
+    fedColumnsCount = 0;
+    const { sw } = getDim();
+    lastFedColIndex = (parseInt(writeModeSelect.value, 10) === 127) ? 0 : (sw - 1);
+    retransmitCount = 0; overwrittenCount = 0; parityErrorCount = 0;
+    lastAckCompletedAt = null; measuredPktIntervalsMs = [];
+    emaRttMs = Math.max(15, parseInt(rxLatencyInput.value, 10) || 15);
+    maxObservedRttMs = emaRttMs;
+    floatWaveHistory.length = 0; rgbWaveHistory.length = 0;
+    drawFloatWave(); drawRgbWave();
+    updateLossStats(); recomputeAdaptiveClock(0);
+
+    const ts = new Date().toISOString().slice(14, 22);
+    document.getElementById('mon-float').textContent = '0.000000f (|f|=0.0000)';
+    document.getElementById('mon-seq').textContent = '#0 | 总线零态 (0)';
+    document.getElementById('mon-code').textContent = '000 (System Reset)';
+    document.getElementById('mon-rx-state').textContent = 'RESET | Mask=(0,0,0)';
+    appendLog(logTxEl, `<span class="dim-text">[${ts}]</span> <span class="sys-tag">TX [000]</span> Float=0.0000f → 系统大复位`, 'tx');
+    appendLog(logRxEl, `<span class="dim-text">[${ts}]</span> <span class="rx-tag">RX [000]</span> 总线静默归零, Cursor=0 (右上角)`, 'rx');
+    appendLog(logDuplexEl, `<span class="dim-text">[${ts}]</span> <span class="sys-tag">TX:000(系统大复位) ⇄ RX:显存清空, Cursor=0</span>`, 'duplex');
+    updateFloatWaveColorReadout();
+    renderAllViews();
+  }
+
+  // =====================================================================
+  // 渲染视图：将一维灯带 vramStrip[Cursor = c * H + r] 精准映射至二维画布
+  // - c = 0 为屏幕最右列 (screenX = sw - 1)，c = sw - 1 为屏幕最左列 (screenX = 0)
+  // - r = 0 为最顶行 (screenY = 0)，r = sh - 1 为最底行 (screenY = sh - 1)
+  // =====================================================================
+  function renderAllViews() {
+    const { sw, sh } = getDim();
+    const total = sw * sh;
+    if (!sourceMatrix.length || !vramStrip.length) return;
+
+    const mode = parseInt(writeModeSelect.value, 10);
+    const activeCol = Math.max(0, Math.min(sourceWidth - 1, lastFedColIndex));
+
+    if (currentSourceMode === 'text') {
+      const stripScale = Math.max(4, Math.min(12, Math.floor(220 / sh)));
+      textStripCanvas.width = sourceWidth * stripScale;
+      textStripCanvas.height = sh * stripScale;
+      textStripCtx.clearRect(0, 0, textStripCanvas.width, textStripCanvas.height);
+
+      for (let x = 0; x < sourceWidth; x++) {
+        for (let y = 0; y < sh; y++) {
+          textStripCtx.fillStyle = cssRgb(sourceMatrix[x][y]);
+          textStripCtx.fillRect(x * stripScale, y * stripScale, stripScale, stripScale);
+        }
+      }
+
+      // 127左移：已经进入屏幕的窗口是 [activeCol - sw + 1 .. activeCol]
+      const winStart = Math.max(0, activeCol - sw + 1);
+      const winEnd = activeCol;
+
+      textStripCtx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      textStripCtx.fillRect(0, 0, winStart * stripScale, textStripCanvas.height);
+      textStripCtx.fillRect((winEnd + 1) * stripScale, 0, textStripCanvas.width - (winEnd + 1) * stripScale, textStripCanvas.height);
+
+      textStripCtx.strokeStyle = '#38bdf8';
+      textStripCtx.lineWidth = 2;
+      textStripCtx.strokeRect(winStart * stripScale + 1, 1, (winEnd - winStart + 1) * stripScale - 2, textStripCanvas.height - 2);
+
+      textStripCtx.strokeStyle = '#f97316';
+      textStripCtx.lineWidth = 2;
+      textStripCtx.strokeRect(activeCol * stripScale, 0, stripScale, textStripCanvas.height);
+
+      textSourceView.scrollLeft = Math.max(0, activeCol * stripScale - textSourceView.clientWidth * 0.65);
+    } else {
+      const qMaxW = Math.max(120, imgQuantStage.clientWidth - 16);
+      const qMaxH = Math.max(120, imgQuantStage.clientHeight - 16);
+      const qScale = Math.max(3, Math.min(20, Math.floor(Math.min(qMaxW / sw, qMaxH / sh))));
+
+      imgQuantCanvas.width = sw * qScale;
+      imgQuantCanvas.height = sh * qScale;
+      imgQuantCtx.clearRect(0, 0, imgQuantCanvas.width, imgQuantCanvas.height);
+
+      for (let x = 0; x < sw; x++) {
+        for (let y = 0; y < sh; y++) {
+          imgQuantCtx.fillStyle = cssRgb(sourceMatrix[x][y]);
+          imgQuantCtx.fillRect(x * qScale, y * qScale, qScale, qScale);
+        }
+      }
+      imgQuantCtx.strokeStyle = '#f97316';
+      imgQuantCtx.lineWidth = 2;
+      imgQuantCtx.strokeRect(activeCol * qScale + 1, 1, qScale - 2, imgQuantCanvas.height - 2);
+    }
+
+    // 2. 右侧模型端 2D 显存渲染（右上角 Cursor=0: c=0在最右, r=0在最上）
+    const vpMaxW = vpStage.clientWidth - 20;
+    const vpMaxH = vpStage.clientHeight - 20;
+    const vpScale = Math.max(8, Math.min(28, Math.floor(Math.min(vpMaxW / sw, vpMaxH / sh))));
+
+    vpCanvas.width = sw * vpScale;
+    vpCanvas.height = sh * vpScale;
+    vpCtx.clearRect(0, 0, vpCanvas.width, vpCanvas.height);
+
+    for (let c = 0; c < sw; c++) {
+      const screenX = (sw - 1) - c; // c=0 映射到最右列 sw-1；c=sw-1 映射到最左列 0
+      for (let r = 0; r < sh; r++) {
+        const idx = c * sh + r;
+        vpCtx.fillStyle = cssRgb(vramStrip[idx]);
+        vpCtx.fillRect(screenX * vpScale, r * vpScale, vpScale, vpScale);
+
+        // 格子足够大时标注灯带序号 Cursor，直观验证“右上角为0、往下变大、往左变大”
+        if (vpScale >= 20) {
+          vpCtx.fillStyle = 'rgba(255,255,255,0.45)';
+          vpCtx.font = '9px Consolas, monospace';
+          vpCtx.textAlign = 'center';
+          vpCtx.textBaseline = 'middle';
+          vpCtx.fillText(String(idx), screenX * vpScale + vpScale / 2, r * vpScale + vpScale / 2);
+        }
+      }
+    }
+
+    if (vpScale >= 6) {
+      vpCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      vpCtx.lineWidth = 1;
+      vpCtx.beginPath();
+      for (let x = 1; x < sw; x++) {
+        vpCtx.moveTo(x * vpScale + 0.5, 0); vpCtx.lineTo(x * vpScale + 0.5, vpCanvas.height);
+      }
+      for (let y = 1; y < sh; y++) {
+        vpCtx.moveTo(0, y * vpScale + 0.5); vpCtx.lineTo(vpCanvas.width, y * vpScale + 0.5);
+      }
+      vpCtx.stroke();
+    }
+
+    // 多级步进紫框高亮
+    if (lastJumpOverlay) {
+      for (let k = 0; k < lastJumpOverlay.count; k++) {
+        const jIdx = (lastJumpOverlay.startCursor + k) % total;
+        const jc = Math.floor(jIdx / sh);
+        const jr = jIdx % sh;
+        const jsx = (sw - 1) - jc;
+        vpCtx.fillStyle = 'rgba(192, 132, 252, 0.25)';
+        vpCtx.fillRect(jsx * vpScale + 1, jr * vpScale + 1, vpScale - 2, vpScale - 2);
+        vpCtx.strokeStyle = '#c084fc';
+        vpCtx.lineWidth = 1.5;
+        vpCtx.strokeRect(jsx * vpScale + 1, jr * vpScale + 1, vpScale - 2, vpScale - 2);
+      }
+    }
+
+    // 当前游标黄框高亮
+    const curC = Math.floor(cursor / sh);
+    const curR = cursor % sh;
+    const curScreenX = (sw - 1) - curC;
+    vpCtx.strokeStyle = '#facc15';
+    vpCtx.lineWidth = 2;
+    vpCtx.strokeRect(curScreenX * vpScale + 1, curR * vpScale + 1, vpScale - 2, vpScale - 2);
+
+    // 右上角原点标记绿点 (c=0, r=0 -> screenX=sw-1, y=0)
+    vpCtx.fillStyle = '#4ade80';
+    vpCtx.fillRect(vpCanvas.width - 5, 0, 5, 5);
+
+    const curCell = vramStrip[cursor];
+    document.getElementById('cursor-status').textContent =
+      `Cursor=${cursor} [c=${curC}(右起), r=${curR}] RGB(${curCell.r},${curCell.g},${curCell.b})`;
+    document.getElementById('progress-info').textContent =
+      `推流进度: ${fedColumnsCount} / ${sourceWidth} 列 (队列 ${packetQueue.length} 包)`;
+
+    // 3. 底部 1D 一维灯带线性展开条：Index 0 (c=0,r=0 右上角) -> Index W*H-1 (c=W-1,r=H-1 左下角)
+    const containerW = document.getElementById('linear-strip-container').clientWidth - 28;
+    const cellW = Math.max(8, Math.min(20, Math.floor(containerW / total)));
+    const cellH = 26;
+    const rulerH = 16;
+
+    linearCanvas.width = total * cellW;
+    linearCanvas.height = cellH + rulerH;
+    linearCtx.clearRect(0, 0, linearCanvas.width, linearCanvas.height);
+
+    linearCtx.fillStyle = '#141417';
+    linearCtx.fillRect(0, 0, linearCanvas.width, rulerH);
+    linearCtx.font = '10px Consolas, monospace';
+    linearCtx.textBaseline = 'middle';
+
+    for (let c = 0; c < sw; c++) {
+      const colStartPx = c * sh * cellW;
+      linearCtx.fillStyle = (c === 0) ? '#4ade80' : '#a1a1aa';
+      if (sh * cellW >= 24) {
+        linearCtx.fillText(c === 0 ? `C0(最右)` : `C${c}`, colStartPx + 3, rulerH / 2);
+      }
+
+      for (let r = 0; r < sh; r++) {
+        const linearIdx = c * sh + r;
+        const px = linearIdx * cellW;
+        linearCtx.fillStyle = cssRgb(vramStrip[linearIdx]);
+        linearCtx.fillRect(px, rulerH, cellW, cellH);
+
+        linearCtx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        linearCtx.lineWidth = 1;
+        linearCtx.strokeRect(px + 0.5, rulerH + 0.5, cellW - 1, cellH - 1);
+      }
+
+      if (c > 0) {
+        linearCtx.strokeStyle = '#38bdf8';
+        linearCtx.lineWidth = 1.5;
+        linearCtx.beginPath();
+        linearCtx.moveTo(colStartPx + 0.5, 0);
+        linearCtx.lineTo(colStartPx + 0.5, rulerH + cellH);
+        linearCtx.stroke();
+      }
+    }
+
+    if (cursor >= 0 && cursor < total) {
+      const lpx = cursor * cellW;
+      linearCtx.strokeStyle = '#facc15';
+      linearCtx.lineWidth = 2;
+      linearCtx.strokeRect(lpx + 1, rulerH + 1, cellW - 2, cellH - 2);
+    }
+
+    document.getElementById('linear-info').textContent =
+      `规格: ${sw}×${sh} = ${total} 格 | Cursor = ${cursor} (c=${curC}, r=${curR})`;
+  }
+
+  function reschedulePlayTimer() {
+    if (txTimerId) { clearInterval(txTimerId); txTimerId = null; }
+    if (!isPlaying) return;
+    const speed = useAdaptiveClock ? currentAdaptiveClockMs : Math.max(2, parseInt(txIntervalInput.value, 10) || 15);
+    activeTxTimerIntervalMs = speed;
+    txTimerId = setInterval(() => transmitNextPacket(false), speed);
+  }
+
+  function startPlay() {
+    if (isPlaying) return;
+    isPlaying = true;
+    btnPlay.textContent = '⏸ 暂停推流';
+    btnPlay.classList.add('active-toggle');
+    recomputeAdaptiveClock(inFlightPacket ? inFlightPacket.retryCount : 0);
+    reschedulePlayTimer();
+  }
+
+  function stopPlay() {
+    isPlaying = false;
+    activeTxTimerIntervalMs = 0;
+    btnPlay.textContent = '▶ 开始推流';
+    btnPlay.classList.remove('active-toggle');
+    if (txTimerId) { clearInterval(txTimerId); txTimerId = null; }
+  }
+
+  btnAdaptiveClock.addEventListener('click', () => {
+    useAdaptiveClock = !useAdaptiveClock;
+    btnAdaptiveClock.textContent = useAdaptiveClock ? '自适应时钟：开启' : '自适应时钟：关闭 (手动)';
+    btnAdaptiveClock.classList.toggle('active-toggle', useAdaptiveClock);
+    recomputeAdaptiveClock(inFlightPacket ? inFlightPacket.retryCount : 0);
+    if (isPlaying) reschedulePlayTimer();
+  });
+
+  btnPlay.addEventListener('click', () => {
+    if (isPlaying) stopPlay();
+    else { if (isCopyFreezeMode) btnCopyFreeze.click(); startPlay(); }
+  });
+
+  btnStepPkt.addEventListener('click', () => { stopPlay(); transmitNextPacket(true); });
+  btnClear.addEventListener('click', sendReset000);
+
+  btnRainbowToggle.addEventListener('click', () => {
+    isRainbowGradient = !isRainbowGradient;
+    btnRainbowToggle.textContent = isRainbowGradient ? '彩色渐变：开启' : '彩色渐变：关闭 (纯色)';
+    btnRainbowToggle.classList.toggle('active-toggle', isRainbowGradient);
+    fgColorInput.disabled = isRainbowGradient;
+    rebuildActiveSourceAndReset(isPlaying);
+  });
+
+  document.getElementById('btn-fit-box').addEventListener('click', () => { resetCropToTarget(false); rebuildActiveSourceAndReset(isPlaying); });
+  document.getElementById('btn-1to1-box').addEventListener('click', () => { resetCropToTarget(true); rebuildActiveSourceAndReset(isPlaying); });
+
+  document.getElementById('btn-export-png').addEventListener('click', () => {
+    if (!window._lastExactCanvas) return;
+    const { sw, sh } = getDim();
+    const link = document.createElement('a');
+    link.download = `pixelMatrix_${sw}x${sh}_8000colors.png`;
+    link.href = window._lastExactCanvas.toDataURL('image/png');
+    link.click();
+  });
+
+  btnLagToggle.addEventListener('click', () => {
+    isModelLagging = !isModelLagging;
+    if (isModelLagging) {
+      btnLagToggle.textContent = '模拟模型卡顿：开启 (高延迟抖动)';
+      btnLagToggle.classList.add('warn-toggle');
+      if (parseInt(dropRateInput.value, 10) < 15) dropRateInput.value = 15;
+    } else {
+      btnLagToggle.textContent = '模拟模型卡顿：关闭';
+      btnLagToggle.classList.remove('warn-toggle');
+      dropRateInput.value = 5;
+    }
+    recomputeAdaptiveClock(inFlightPacket ? inFlightPacket.retryCount : 0);
+  });
+
+  btnAckGate.addEventListener('click', () => {
+    useAckFlowControl = !useAckFlowControl;
+    if (useAckFlowControl) {
+      btnAckGate.textContent = '半双工 ARQ 流控：开启 (超时重传)';
+      btnAckGate.classList.add('active-toggle');
+    } else {
+      inFlightPacket = null;
+      btnAckGate.textContent = '半双工 ARQ 流控：关闭 (盲发模式)';
+      btnAckGate.classList.remove('active-toggle');
+    }
+  });
+
+  btnLagSpike.addEventListener('click', () => {
+    const ts = new Date().toISOString().slice(14, 22);
+    const origLatency = parseInt(rxLatencyInput.value, 10) || 15;
+    rxLatencyInput.value = 600;
+    const rxStateEl = document.getElementById('mon-rx-state');
+    rxStateEl.textContent = '⚡ 突发卡顿冻结 (600ms)!';
+    rxStateEl.style.color = '#f87171';
+    appendLog(logDuplexEl, `<span class="dim-text">[${ts}]</span> <span class="err-tag">⚡ 模拟模型突发卡顿 600ms</span>`, 'duplex');
+    recomputeAdaptiveClock(inFlightPacket ? inFlightPacket.retryCount : 0);
+    setTimeout(() => { rxLatencyInput.value = origLatency; recomputeAdaptiveClock(inFlightPacket ? inFlightPacket.retryCount : 0); }, 650);
+  });
+
+  txIntervalInput.addEventListener('input', () => { recomputeAdaptiveClock(inFlightPacket ? inFlightPacket.retryCount : 0); if (isPlaying) reschedulePlayTimer(); });
+  ackTimeoutInput.addEventListener('input', () => recomputeAdaptiveClock(inFlightPacket ? inFlightPacket.retryCount : 0));
+  rxLatencyInput.addEventListener('input', () => recomputeAdaptiveClock(inFlightPacket ? inFlightPacket.retryCount : 0));
+
+  document.getElementById('btn-clear-logs').addEventListener('click', () => {
+    logTxEl.innerHTML = ''; logRxEl.innerHTML = ''; logDuplexEl.innerHTML = '';
+    txPacketsTotal = 0; rxAcksTotal = 0; duplexTotal = 0;
+    retransmitCount = 0; overwrittenCount = 0; parityErrorCount = 0;
+    txTimestamps = []; rxTimestamps = []; duplexTimestamps = [];
+    document.getElementById('tx-count').textContent = '0';
+    document.getElementById('rx-count').textContent = '0';
+    document.getElementById('duplex-count').textContent = '0';
+    updateLossStats(); updateRatesDisplay();
+  });
+
+  [screenWInput, screenHInput, writeModeSelect, greedyTxCheck, textInput, fgColorInput, aaModeSelect, sampleModeSelect]
+    .forEach(el => el.addEventListener('change', () => {
+      if (currentSourceMode === 'image' && loadedImg) { setupCropCanvas(); resetCropToTarget(false); }
+      rebuildActiveSourceAndReset(true);
+    }));
+
+  updateFloatWaveColorReadout();
+  drawFloatWave();
+  drawRgbWave();
+  recomputeAdaptiveClock(0);
+  rebuildActiveSourceAndReset(true);
+</script>
+</body>
+</html>
