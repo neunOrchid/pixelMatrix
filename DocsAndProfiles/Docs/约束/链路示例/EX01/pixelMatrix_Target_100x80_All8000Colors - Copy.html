@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>pixelMatrix 100x80 All 8000 Colors (RGB Extremes to Grays)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #121214;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  /* 100列 x 80行 = 8000 格，每格严格 8x8 物理像素 (800x640)，100%包含全部 20x20x20=8000 种不重复颜色 */
+  #matrix {
+    display: grid;
+    grid-template-columns: repeat(100, 8px);
+    grid-template-rows: repeat(80, 8px);
+    width: 800px;
+    height: 640px;
+    image-rendering: pixelated;
+  }
+</style>
+</head>
+<body>
+<div id="matrix"></div>
+<script>
+  const W = 100;
+  const H = 80;
+  const q = (level) => Math.round(Math.max(0, Math.min(19, level)) * 255 / 19);
+  const rgb = (r, g, b) => `rgb(${q(r)}, ${q(g)}, ${q(b)})`;
+
+  // 1. 生成全部 20 × 20 × 20 = 8,000 种互不重复的 20 级 RGB 颜色
+  const allColors = [];
+  for (let r = 0; r < 20; r++) {
+    for (let g = 0; g < 20; g++) {
+      for (let b = 0; b < 20; b++) {
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        const chroma = maxC - minC; // 色偏极化度：19 为纯色极端，0 为中性灰 (R=G=B)
+        const lum = r + g + b;      // 总亮度 [0 ~ 57]
+
+        // 计算色相角度 [0, 360)，让 R 极端居中偏左、G 居中、B 居中偏右
+        let hue = 0;
+        if (chroma > 0) {
+          if (maxC === r) hue = ((g - b) / chroma + 6) % 6;
+          else if (maxC === g) hue = (b - r) / chroma + 2;
+          else hue = (r - g) / chroma + 4;
+          hue *= 60; // 0=红, 120=绿, 240=蓝
+        }
+        // 将色相平移 +60°，使 R(60°)、G(180°)、B(300°) 三个极端均匀分布在左、中、右三个主峰
+        const shiftedHue = (hue + 60) % 360;
+
+        allColors.push({ r, g, b, chroma, lum, shiftedHue });
+      }
+    }
+  }
+
+  // 2. 全局排序（确保上方为高极化 R/G/B 极端，越往下 chroma 越小，底部全部收拢为不同深浅的灰色）：
+  //    第一关键字：chroma 降序 (19 -> 0)，保证顶部极端纯色、底部纯灰阶
+  //    第二关键字：对于有明显色彩的行，按亮度分段微调保证平滑过渡
+  allColors.sort((a, b) => {
+    if (b.chroma !== a.chroma) return b.chroma - a.chroma;
+    return a.lum - b.lum;
+  });
+
+  // 3. 逐行（每行 100 格，共 80 行）进行横向排布：
+  //    - 顶部与中部彩色行：按 shiftedHue 从 0° -> 360° 排列，使 R / G / B 三个极端形成清晰的三峰光谱带
+  //    - 底部低色偏/纯灰行 (chroma <= 1)：按总亮度 lum 从暗黑 -> 亮白递增排列，形成丰富的不同灰阶
+  const box = document.getElementById('matrix');
+  const frag = document.createDocumentFragment();
+
+  for (let row = 0; row < H; row++) {
+    const rowSlice = allColors.slice(row * W, (row + 1) * W);
+    const avgChroma = rowSlice.reduce((acc, c) => acc + c.chroma, 0) / W;
+
+    if (avgChroma > 1.2) {
+      rowSlice.sort((a, b) => {
+        if (Math.abs(a.shiftedHue - b.shiftedHue) > 0.1) return a.shiftedHue - b.shiftedHue;
+        return b.lum - a.lum;
+      });
+    } else {
+      rowSlice.sort((a, b) => a.lum - b.lum || a.shiftedHue - b.shiftedHue);
+    }
+
+    for (let col = 0; col < W; col++) {
+      const c = rowSlice[col];
+      const cell = document.createElement('div');
+      cell.style.backgroundColor = rgb(c.r, c.g, c.b);
+      frag.appendChild(cell);
+    }
+  }
+
+  box.appendChild(frag);
+</script>
+</body>
+</html>

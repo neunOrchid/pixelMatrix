@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using pixelMatrix.UI.Animations;
 
 namespace pixelMatrix.UI.Bars;
 
@@ -19,6 +20,7 @@ public partial class SideToolBar : UserControl
     private static readonly Brush InactiveForeground = new SolidColorBrush(Color.FromRgb(0x8E, 0x8E, 0x9A));
 
     public event EventHandler<ToolBarTarget>? NavigationRequested;
+    public BackdropMotionController? BackdropMotion { get; set; }
 
     public SideToolBar()
     {
@@ -112,14 +114,17 @@ public partial class SideToolBar : UserControl
 
         if (sender == BtnDashboard)
         {
+            BackdropMotion?.TransitionTo(ToolBarTarget.Dashboard);
             NavigationRequested?.Invoke(this, ToolBarTarget.Dashboard);
         }
         else if (sender == BtnDevice)
         {
+            BackdropMotion?.TransitionTo(ToolBarTarget.Device);
             NavigationRequested?.Invoke(this, ToolBarTarget.Device);
         }
         else if (sender == BtnSettings)
         {
+            BackdropMotion?.TransitionTo(ToolBarTarget.Settings);
             NavigationRequested?.Invoke(this, ToolBarTarget.Settings);
         }
     }

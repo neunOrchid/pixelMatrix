@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>pixelMatrix 200x80 Target (20-Level Depth)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #121214;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  /* 逻辑网格 200列 x 80行，每格严格 5x5 物理像素 (1000x400)，纯色无间隙，适合直接 1:1 截图 */
+  #matrix {
+    display: grid;
+    grid-template-columns: repeat(200, 5px);
+    grid-template-rows: repeat(80, 5px);
+    width: 1000px;
+    height: 400px;
+    image-rendering: pixelated;
+  }
+</style>
+</head>
+<body>
+<div id="matrix"></div>
+<script>
+  const W = 200;
+  const H = 80;
+  // 严格 20 级色阶量化函数: level ∈ [0, 19] -> 8-bit RGB [0, 255]
+  const q = (level) => Math.round(Math.max(0, Math.min(19, level)) * 255 / 19);
+  const rgb = (r, g, b) => `rgb(${q(r)}, ${q(g)}, ${q(b)})`;
+
+  const grid = new Array(W * H).fill(rgb(0, 0, 0));
+  const setPx = (x, y, r, g, b) => {
+    if (x >= 0 && x < W && y >= 0 && y < H) {
+      grid[y * W + x] = rgb(r, g, b);
+    }
+  };
+
+  // =========================================================================
+  // 上半部分 (Row 0 ~ Row 39, 共 40x200 规模): 均匀排列的全彩 + 灰阶色带矩阵
+  // =========================================================================
+  // 将 200 宽度均分为 20 列色阶块（每块宽 10 格，对应 0~19 级）；
+  // 将 40 高度均分为 8 条水平色带（每条高 5 格）：
+  // Band 0 (y: 0~4)  : 原生灰阶 0~19 (Code 061~080)
+  // Band 1 (y: 5~9)  : 纯红 R 0~19 (Code 001~020)
+  // Band 2 (y: 10~14): 纯绿 G 0~19 (Code 021~040)
+  // Band 3 (y: 15~19): 纯蓝 B 0~19 (Code 041~060)
+  // Band 4 (y: 20~24): 红+绿双通道渐变 (R: 0->19, G: 19->0)
+  // Band 5 (y: 25~29): 绿+蓝双通道渐变 (G: 0->19, B: 19->0)
+  // Band 6 (y: 30~34): 蓝+红双通道渐变 (B: 0->19, R: 19->0)
+  // Band 7 (y: 35~39): 三通道高饱和彩虹连续过渡 (R/G/B 20级交错)
+  for (let y = 0; y < 40; y++) {
+    const band = Math.floor(y / 5);
+    for (let x = 0; x < 200; x++) {
+      const lv = Math.floor(x / 10); // 0 ~ 19 均匀阶梯
+      const inv = 19 - lv;
+      if (band === 0) setPx(x, y, lv, lv, lv);
+      else if (band === 1) setPx(x, y, lv, 0, 0);
+      else if (band === 2) setPx(x, y, 0, lv, 0);
+      else if (band === 3) setPx(x, y, 0, 0, lv);
+      else if (band === 4) setPx(x, y, lv, inv, 0);
+      else if (band === 5) setPx(x, y, 0, lv, inv);
+      else if (band === 6) setPx(x, y, inv, 0, lv);
+      else {
+        // 20级三通道彩虹波
+        const r = Math.max(0, Math.min(19, Math.round(19 * Math.abs((lv / 19) * 2 - 1))));
+        const g = Math.max(0, Math.min(19, Math.round(19 * (1 - Math.abs((lv / 19) * 2 - 0.66)))));
+        const b = Math.max(0, Math.min(19, Math.round(19 * (1 - Math.abs((lv / 19) * 2 - 1.33)))));
+        setPx(x, y, r, g, b);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 下半部分 (Row 40 ~ Row 79, 正下方 40x200 区域): 不连续、高稀疏度跳格测试矩阵
+  // =========================================================================
+  // Row 40~43: 全黑隔离带 (连续 800 格全暗，压测连续 Step 10 跳跃)
+
+  // Row 44~53: 规律稀疏点阵（间隔 1, 2, 3, 5, 10 格的孤立高饱和像素条，直接校验 081~085 指令）
+  const gaps = [1, 2, 3, 5, 10];
+  gaps.forEach((gap, idx) => {
+    const rowY = 44 + idx * 2;
+    let cursorX = 2;
+    let stepIdx = 0;
+    while (cursorX < 198) {
+      const cLevel = (stepIdx % 19) + 1;
+      if (idx === 0) setPx(cursorX, rowY, cLevel, 0, 0);          // 隔1格红点
+      else if (idx === 1) setPx(cursorX, rowY, 0, cLevel, 0);     // 隔2格绿点
+      else if (idx === 2) setPx(cursorX, rowY, 0, 0, cLevel);     // 隔3格蓝点
+      else if (idx === 3) setPx(cursorX, rowY, cLevel, cLevel, 0);// 隔5格双色黄点
+      else setPx(cursorX, rowY, cLevel, cLevel, cLevel);          // 隔10格灰阶白点
+      cursorX += (gap + 1);
+      stepIdx++;
+    }
+  });
+
+  // Row 55~72: 不连续碎片化几何波浪 + 断点频谱 + 孤立噪点岛
+  // 1) 左侧 (x: 4~68, y: 56~72): 断续彩色几何网格与斜向虚线
+  for (let y = 56; y <= 72; y++) {
+    for (let x = 4; x <= 68; x++) {
+      if ((x % 4 === 0 && y % 3 === 0) || ((x + y) % 7 === 0 && (x * y) % 3 === 1)) {
+        const r = (x * 3) % 20;
+        const g = (y * 5) % 20;
+        const b = ((x + y) * 2) % 20;
+        setPx(x, y, r, g, b);
+      }
+    }
+  }
+
+  // 2) 中间 (x: 74~134, y: 56~72): 不连续多段式音频频谱（柱间留空、柱内隔行断续）
+  for (let col = 0; col < 30; col++) {
+    const px = 74 + col * 2; // 每柱间隔 1 列纯黑
+    const h = Math.floor(4 + 12 * Math.abs(Math.sin(col * 0.37) + Math.cos(col * 0.19) * 0.5));
+    for (let step = 0; step < Math.min(16, h); step++) {
+      if (step % 2 === 0 || step === h - 1) { // 隔行断续亮格 + 悬空峰值点
+        const py = 72 - step;
+        const r = Math.min(19, step + 2);
+        const g = Math.max(1, 19 - step);
+        const b = (col % 3 === 0) ? 18 : 4;
+        setPx(px, py, r, g, b);
+      }
+    }
+  }
+
+  // 3) 右侧 (x: 140~195, y: 56~72): 伪随机确定性孤立像素群（压测非周期任意步长组合）
+  let seed = 1337;
+  const nextRand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  for (let i = 0; i < 140; i++) {
+    const rx = 140 + Math.floor(nextRand() * 56);
+    const ry = 56 + Math.floor(nextRand() * 17);
+    const rr = Math.floor(nextRand() * 20);
+    const rg = Math.floor(nextRand() * 20);
+    const rb = Math.floor(nextRand() * 20);
+    setPx(rx, ry, rr, rg, rb);
+  }
+
+  // Row 74~78: 底部全黑缓冲带
+  // Row 79 (最末行): 起点与终点绝对对齐锚点 (Index 15800 与 Index 15999) + 稀疏边界标尺
+  setPx(0, 79, 19, 0, 0);     // 末行首格 (0, 79) 纯红校准点
+  for (let x = 10; x < 190; x += 10) {
+    setPx(x, 79, 0, 19, 0);   // 每隔 10 格一个绿色刻度点
+  }
+  setPx(199, 79, 0, 19, 19);  // 末行末格 (199, 79, Index 15999) 纯青绝对终点锚点
+
+  const box = document.getElementById('matrix');
+  grid.forEach(color => {
+    const cell = document.createElement('div');
+    cell.style.backgroundColor = color;
+    box.appendChild(cell);
+  });
+</script>
+</body>
+</html>

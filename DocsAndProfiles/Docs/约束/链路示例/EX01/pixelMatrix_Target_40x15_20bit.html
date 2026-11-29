@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>pixelMatrix 40x15 Target (20-Level Depth)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #121214;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  /* 40x15 网格，每格严格 24x24 像素，总尺寸 960x360，纯色无间隙，适合直接 1:1 截图 */
+  #matrix {
+    display: grid;
+    grid-template-columns: repeat(40, 24px);
+    grid-template-rows: repeat(15, 24px);
+    width: 960px;
+    height: 360px;
+    image-rendering: pixelated;
+  }
+</style>
+</head>
+<body>
+<div id="matrix"></div>
+<script>
+  const W = 40;
+  const H = 15;
+  // 严格 20 级色阶量化函数: level ∈ [0, 19] -> 8-bit RGB [0, 255]
+  const q = (level) => Math.round(Math.max(0, Math.min(19, level)) * 255 / 19);
+  const rgb = (r, g, b) => `rgb(${q(r)}, ${q(g)}, ${q(b)})`;
+
+  const grid = new Array(W * H).fill(rgb(0, 0, 0));
+  const setPx = (x, y, r, g, b) => {
+    if (x >= 0 && x < W && y >= 0 && y < H) {
+      grid[y * W + x] = rgb(r, g, b);
+    }
+  };
+
+  // 1. Row 0 (0~39): 完整 20 级原生灰阶渐变 (0->19) + 反向 20 级彩色高饱和色谱条 (19->0)
+  for (let x = 0; x < 20; x++) {
+    setPx(x, 0, x, x, x); // 原生灰阶 0~19 (Code 061~080)
+  }
+  for (let i = 0; i < 20; i++) {
+    const x = 20 + i;
+    const v = 19 - i;
+    if (i < 7) setPx(x, 0, v, 0, Math.floor(i * 2.5));       // 红->洋红渐变
+    else if (i < 14) setPx(x, 0, 0, v, Math.floor((13-i)*2.5)); // 绿->青渐变
+    else setPx(x, 0, Math.floor((i-13)*3), Math.floor((19-i)*3), v); // 蓝紫过渡
+  }
+
+  // 2. Row 1: 故意留全黑 (40 格连续暗区，压测连续 Step 10 + Step 10... 跨行大跳跃)
+
+  // 3. Row 2 ~ Row 4: 三通道独立 20 级斜坡阶梯 (0~19) + 双通道交叉混色矩阵
+  for (let i = 0; i < 20; i++) {
+    setPx(i, 2, i, 0, 0);          // 红色 0~19 逐级阶梯 (Code 001~020)
+    setPx(i + 20, 2, 0, i, 0);     // 绿色 0~19 逐级阶梯 (Code 021~040)
+    setPx(i, 3, 0, 0, i);          // 蓝色 0~19 逐级阶梯 (Code 041~060)
+    setPx(i + 20, 3, i, 19 - i, 0);// 红绿互补 20 级双通道混色
+    setPx(i, 4, 0, i, 19 - i);     // 绿蓝互补 20 级双通道混色
+    setPx(i + 20, 4, 19 - i, 0, i);// 蓝红互补 20 级双通道混色
+  }
+
+  // 4. Row 5 ~ Row 11: 复杂微缩像素场景（右侧频谱柱状波浪 + 左侧几何多色徽标 + 精细斜线）
+  // 左侧 (x: 1~14, y: 6~11): 复杂赛博几何徽标（包含单像素孤立点、斜线、三通道混合色）
+  for (let y = 6; y <= 11; y++) {
+    for (let x = 1; x <= 14; x++) {
+      const dx = Math.abs(x - 7.5);
+      const dy = Math.abs(y - 8.5);
+      if (Math.abs(dx - dy) < 1.0) {
+        setPx(x, y, 19, Math.round(x * 1.2), 19 - y); // 交叉对角彩线
+      } else if ((x + y) % 3 === 0 && dx < 5 && dy < 2.5) {
+        setPx(x, y, 4, 16, 19); // 离散高频采样点（压测频繁进格与掩码切换）
+      }
+    }
+  }
+
+  // 中间 (x: 16~21, y: 6~11): 故意穿插不规则步进跨度 (1, 2, 3, 5, 10 格间隔孤立像素)
+  setPx(16, 6, 19, 19, 19); // 基准点
+  setPx(18, 6, 19, 5, 0);   // 间隔 1 格 (Step 1)
+  setPx(21, 6, 0, 19, 8);   // 间隔 2 格 (Step 2)
+  setPx(17, 7, 6, 12, 19);  // 跨行不规则间隔
+  setPx(21, 7, 19, 0, 14);  // 间隔 3 格 (Step 3)
+  setPx(19, 8, 12, 19, 3);  // 间隔 5 格 (Step 5)
+  setPx(22, 9, 19, 14, 2);  // 间隔 10 格 (Step 10)
+
+  // 右侧 (x: 24~38, y: 6~12): 15 柱高动态 20 级色阶音频频谱图
+  const heights = [2, 5, 7, 6, 4, 7, 5, 3, 6, 7, 5, 4, 6, 3, 1];
+  for (let col = 0; col < 15; col++) {
+    const h = heights[col];
+    const px = 24 + col;
+    for (let step = 0; step < h; step++) {
+      const py = 12 - step;
+      // 底部青蓝 -> 中部翠绿 -> 顶部金红，全使用 0~19 精确级数
+      const r = Math.min(19, step * 3);
+      const g = Math.max(2, 19 - Math.abs(step - 3) * 3);
+      const b = Math.max(0, 18 - step * 3);
+      setPx(px, py, r, g, b);
+    }
+  }
+
+  // 5. Row 13: 整行全黑（第二条全暗隔离带）
+
+  // 6. Row 14 (最后一行 560~599): 首尾极值校准锚点 + 交错单通道极限频率测试
+  setPx(0, 14, 19, 0, 0);   // 末行首格 (Index 560)
+  for (let x = 2; x < 38; x += 2) {
+    // 隔一格亮一格，交替单通道 R / G / B / Gray，压测连续单通道写+Step 1
+    const mode = (x / 2) % 4;
+    if (mode === 0) setPx(x, 14, 17, 0, 0);
+    else if (mode === 1) setPx(x, 14, 0, 17, 0);
+    else if (mode === 2) setPx(x, 14, 0, 0, 17);
+    else setPx(x, 14, 14, 14, 14);
+  }
+  setPx(39, 14, 0, 19, 19); // 末行末格 (Index 599，灯带绝对终点校准点)
+
+  const box = document.getElementById('matrix');
+  grid.forEach(color => {
+    const cell = document.createElement('div');
+    cell.style.backgroundColor = color;
+    box.appendChild(cell);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>pixelMatrix 200x80 Full 8000 Colors + Random Target</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #121214;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  /* 200列 x 80行 = 16000 格，每格严格 5x5 物理像素 (1000x400)，纯色无间隙，直接 1:1 截图 */
+  #matrix {
+    display: grid;
+    grid-template-columns: repeat(200, 5px);
+    grid-template-rows: repeat(80, 5px);
+    width: 1000px;
+    height: 400px;
+    image-rendering: pixelated;
+  }
+</style>
+</head>
+<body>
+<div id="matrix"></div>
+<script>
+  const W = 200;
+  const H = 80;
+  // 严格 20 级色阶量化函数: level ∈ [0, 19] -> 8-bit RGB [0, 255]
+  const q = (level) => Math.round(Math.max(0, Math.min(19, level)) * 255 / 19);
+  const rgb = (r, g, b) => `rgb(${q(r)}, ${q(g)}, ${q(b)})`;
+
+  const grid = new Array(W * H);
+
+  // =========================================================================
+  // 上半部分 (Index 0 ~ 7999, 前 40 行, 200x40 = 8000 格):
+  // 严格顺序排列全部 20 × 20 × 20 = 8,000 种不重复颜色！
+  // i = r * 400 + g * 20 + b (r, g, b ∈ [0, 19])
+  // =========================================================================
+  for (let i = 0; i < 8000; i++) {
+    const r = Math.floor(i / 400);
+    const g = Math.floor((i % 400) / 20);
+    const b = i % 20;
+    grid[i] = rgb(r, g, b);
+  }
+
+  // =========================================================================
+  // 下半部分 (Index 8000 ~ 15999, 后 40 行, 200x40 = 8000 格):
+  // 随机分布测试区（包含纯随机全彩噪声 + 稀疏随机跳格区 + 终点对齐锚点）
+  // =========================================================================
+  let seed = 20261128;
+  const nextRand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  // 1) Row 40 ~ Row 59 (Index 8000 ~ 11999, 4000 格): 满载随机 20 级全彩像素（极高熵压测）
+  for (let i = 8000; i < 12000; i++) {
+    const r = Math.floor(nextRand() * 20);
+    const g = Math.floor(nextRand() * 20);
+    const b = Math.floor(nextRand() * 20);
+    grid[i] = rgb(r, g, b);
+  }
+
+  // 2) Row 60 ~ Row 78 (Index 12000 ~ 15799, 3800 格): 随机稀疏点阵（约 82% 纯黑留白 + 18% 随机彩点/灰阶，压测多级 Step 跳格）
+  for (let i = 12000; i < 15800; i++) {
+    if (nextRand() < 0.18) {
+      if (nextRand() < 0.25) {
+        // 25% 概率生成原生灰阶 (061~080)
+        const gray = Math.floor(nextRand() * 19) + 1;
+        grid[i] = rgb(gray, gray, gray);
+      } else {
+        // 75% 概率生成随机彩色
+        const r = Math.floor(nextRand() * 20);
+        const g = Math.floor(nextRand() * 20);
+        const b = Math.floor(nextRand() * 20);
+        grid[i] = rgb(r, g, b);
+      }
+    } else {
+      grid[i] = rgb(0, 0, 0);
+    }
+  }
+
+  // 3) Row 79 (Index 15800 ~ 15999, 最后 200 格): 随机点阵 + 绝对首尾校准锚点
+  for (let i = 15800; i < 16000; i++) {
+    grid[i] = (nextRand() < 0.15)
+      ? rgb(Math.floor(nextRand() * 20), Math.floor(nextRand() * 20), Math.floor(nextRand() * 20))
+      : rgb(0, 0, 0);
+  }
+  grid[15800] = rgb(19, 0, 0);   // 末行首格 (0, 79) 纯红校准点
+  grid[15999] = rgb(0, 19, 19);  // 末行末格 (199, 79, Index 15999) 纯青绝对终点锚点
+
+  const box = document.getElementById('matrix');
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < W * H; i++) {
+    const cell = document.createElement('div');
+    cell.style.backgroundColor = grid[i];
+    frag.appendChild(cell);
+  }
+  box.appendChild(frag);
+</script>
+</body>
+</html>

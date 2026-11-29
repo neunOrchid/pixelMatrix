@@ -1,0 +1,201 @@
+﻿<Window x:Class="pixelMatrix.UI.Windows.AddUserPluginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="新建自定义设备"
+        Width="520"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        Background="#141418"
+        Foreground="#E4E4E7"
+        FontFamily="Microsoft YaHei UI, Consolas">
+
+    <Window.Resources>
+        <Style x:Key="SolidInputStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="#0E0E12"/>
+            <Setter Property="Foreground" Value="#F4F4F5"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="CaretBrush" Value="#8B5CF6"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="FlatActionBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#222229"/>
+            <Setter Property="Foreground" Value="#E4E4E7"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Height" Value="46"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#2E2E38"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryPurpleBtnStyle" TargetType="Button" BasedOn="{StaticResource FlatActionBtnStyle}">
+            <Setter Property="Background" Value="#6D28D9"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#7C3AED"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="0">
+        <!-- 顶部标题色块（按住可拖动窗口） -->
+        <Grid Background="#1F1F26" Height="44" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+            <TextBlock Text="ADD CUSTOM DEVICE // 添加自定义设备"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="#A1A1AA"
+                       VerticalAlignment="Center"
+                       Margin="20,0,0,0"/>
+            <Button Content="✕"
+                    Width="44"
+                    Height="44"
+                    HorizontalAlignment="Right"
+                    Background="Transparent"
+                    Foreground="#8E8E9A"
+                    BorderThickness="0"
+                    Cursor="Hand"
+                    Click="BtnCancel_Click"/>
+        </Grid>
+
+        <!-- 主体输入区域 -->
+        <StackPanel Margin="24,20,24,18">
+            <!-- 1. 设备命名 -->
+            <TextBlock Text="设备名称"
+                       FontSize="12.5"
+                       FontWeight="SemiBold"
+                       Foreground="#F4F4F5"
+                       Margin="0,0,0,8"/>
+            <TextBox x:Name="TxtDeviceName"
+                     Style="{StaticResource SolidInputStyle}"
+                     FontFamily="Microsoft YaHei UI"
+                     Margin="0,0,0,16"/>
+
+            <!-- 2. 下行发送参数名 -->
+            <TextBlock Text="下行总线参数名 (Bus · Float)"
+                       FontSize="12.5"
+                       FontWeight="SemiBold"
+                       Foreground="#F4F4F5"
+                       Margin="0,0,0,8"/>
+            <TextBox x:Name="TxtParameterName"
+                     Text="/avatar/parameters/pixelMatrix/Custom/16x10/Bus/0"
+                     Style="{StaticResource SolidInputStyle}"
+                     TextChanged="TxtParameterName_TextChanged"
+                     Margin="0,0,0,16"/>
+
+            <!-- 3. 实时派生回传参数与校对面板（色块拼接） -->
+            <StackPanel Margin="0,0,0,4">
+                <Border Background="#1F1F26" Padding="14,9">
+                    <TextBlock Text="自动匹配的上行回传与校对清单 (VRChat -> 本地端)"
+                               FontSize="11.5"
+                               FontWeight="SemiBold"
+                               Foreground="#A1A1AA"/>
+                </Border>
+
+                <!-- 实际下行发送地址 -->
+                <Border Background="#19191F" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Text="下行发包地址 (TX · Float)"
+                                   FontSize="11"
+                                   Foreground="#8E8E9A"/>
+                        <TextBlock x:Name="TxtDerivedBus"
+                                   Text="/avatar/parameters/pixelMatrix/Custom/16x10/Bus/0"
+                                   FontFamily="Consolas"
+                                   FontSize="11.5"
+                                   Foreground="#E4E4E7"
+                                   TextWrapping="Wrap"
+                                   Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 上行硬件锁存回执 Ack -->
+                <Border Background="#16161B" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Text="上行锁存回执 (RX · Bool · 电平交替翻转 0/1)"
+                                   FontSize="11"
+                                   Foreground="#C4B5FD"/>
+                        <TextBlock x:Name="TxtDerivedAck"
+                                   Text="/avatar/parameters/pixelMatrix/Custom/16x10/Ack/0"
+                                   FontFamily="Consolas"
+                                   FontSize="11.5"
+                                   Foreground="#FFFFFF"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 上行速率模式同步 Flash -->
+                <Border Background="#19191F" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Text="上行速率模式 (RX · Bool · 0=联网9Hz / 1=满速)"
+                                   FontSize="11"
+                                   Foreground="#8E8E9A"/>
+                        <TextBlock x:Name="TxtDerivedFlash"
+                                   Text="/avatar/parameters/pixelMatrix/Custom/16x10/Flash/0"
+                                   FontFamily="Consolas"
+                                   FontSize="11.5"
+                                   Foreground="#D4D4D8"
+                                   TextWrapping="Wrap"
+                                   Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 模型侧配置校对提醒块 -->
+                <Border Background="#1E1A29" Padding="14,11">
+                    <StackPanel>
+                        <TextBlock Text="模型侧 VRC ExpressionParameters 校对提醒"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="#DDD6FE"
+                                   Margin="0,0,0,4"/>
+                        <TextBlock x:Name="TxtValidationHint"
+                                   Text="• 请确保模型参数表中的参数名（去掉 /avatar/parameters/ 前缀后）与上方完全一致。&#x0a;• Ack 与 Flash 类型均为 Bool，建议取消勾选 Synced（0 bits 同步内存）；Ack 须由 FX 状态机在写入显存后做 0/1 电平交替翻转。"
+                                   FontSize="11"
+                                   Foreground="#C4B5FD"
+                                   Opacity="0.88"
+                                   LineHeight="17"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <TextBlock x:Name="TxtErrorTip"
+                       Text=""
+                       FontSize="11.5"
+                       Foreground="#F87171"
+                       Visibility="Collapsed"
+                       Margin="0,10,0,0"/>
+        </StackPanel>
+
+        <!-- 底部双色块无缝操作栏 -->
+        <UniformGrid Columns="2" Margin="0">
+            <Button Content="取消"
+                    Style="{StaticResource FlatActionBtnStyle}"
+                    Click="BtnCancel_Click"/>
+            <Button Content="创建设备"
+                    Style="{StaticResource PrimaryPurpleBtnStyle}"
+                    Click="BtnCreate_Click"/>
+        </UniformGrid>
+    </StackPanel>
+</Window>

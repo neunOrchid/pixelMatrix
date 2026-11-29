@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>pixelMatrix 200x40 Row-by-Row Pure Enumeration All 8000 Colors</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #121214;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  /* 200列 x 40行 = 8000 格，每格严格 5x12 物理像素 (1000x480)，纯粹逐行线性枚举，零算法，零杂波 */
+  #matrix {
+    display: grid;
+    grid-template-columns: repeat(200, 5px);
+    grid-template-rows: repeat(40, 12px);
+    width: 1000px;
+    height: 480px;
+    image-rendering: pixelated;
+  }
+</style>
+</head>
+<body>
+<div id="matrix"></div>
+<script>
+  const W = 200;
+  const H = 40;
+  const q = (level) => Math.round(Math.max(0, Math.min(19, level)) * 255 / 19);
+  const rgb = (r, g, b) => `rgb(${q(r)}, ${q(g)}, ${q(b)})`;
+
+  const box = document.getElementById('matrix');
+  const frag = document.createDocumentFragment();
+
+  // 最纯粹的逐行线性枚举（零算法、零排序、零分块）：
+  // 编号 idx 从 0 逐格递增到 7999（共 40 行，每行 200 格）：
+  //   r = Math.floor(idx / 400)        -> 每 2 整行（400 格），R 严格 +1 (0 -> 19)
+  //   g = Math.floor((idx % 400) / 20) -> 每 20 格，G 严格 +1 (0 -> 19)
+  //   b = idx % 20                     -> 每 1 格，B 严格 +1 (0 -> 19)
+  for (let idx = 0; idx < W * H; idx++) {
+    const r = Math.floor(idx / 400);
+    const g = Math.floor((idx % 400) / 20);
+    const b = idx % 20;
+
+    const cell = document.createElement('div');
+    cell.style.backgroundColor = rgb(r, g, b);
+    frag.appendChild(cell);
+  }
+
+  box.appendChild(frag);
+</script>
+</body>
+</html>

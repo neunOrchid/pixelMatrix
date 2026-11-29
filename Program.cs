@@ -4,7 +4,11 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using pixelMatrix.Core;
+using pixelMatrix.UI.Animations;
 using pixelMatrix.UI.Bars;
+using pixelMatrix.UI.Views;
+using pixelMatrix.UI.Windows;
 
 namespace pixelMatrix;
 
@@ -60,26 +64,103 @@ public static class Program
         var app = new Application();
         var mainWindow = new MainWindow();
 
+        var backdropMotion = new BackdropMotionController(mainWindow.DecorCanvas);
+        backdropMotion.TransitionTo(ToolBarTarget.Dashboard, animate: false);
+
         var sideToolBar = new SideToolBar
         {
             Width = 64,
             Height = 766,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, 32, 0, 0)
+            Margin = new Thickness(0, 32, 0, 0),
+            BackdropMotion = backdropMotion
         };
         Panel.SetZIndex(sideToolBar, 15);
         mainWindow.RootGrid.Children.Add(sideToolBar);
 
+        var deviceShowcase = new DeviceShowcaseView();
+        var settingsView = new SettingsView();
+        var oscUdpService = new OscUdpService();
+        DeviceWorkspaceView? activeWorkspace = null;
+
+        // 程序启动时立即开启全局 OSC 监听（默认 9001），确保在橱窗界面即可捕获实时设备信号
+        oscUdpService.EnsureListening(settingsView.DefaultRxPort);
+
+        oscUdpService.BoolParameterReceived += (_, msg) =>
+        {
+            if (msg.Address.Contains("/Ack", StringComparison.OrdinalIgnoreCase))
+            {
+                activeWorkspace?.OnRealAckReceived(msg.Value);
+            }
+        };
+
+        settingsView.DebugModeChanged += (_, isDebug) =>
+        {
+            deviceShowcase.IncludeDebugDevice = isDebug;
+            deviceShowcase.RefreshPlugins();
+        };
+
+        deviceShowcase.PluginClicked += (_, plugin) =>
+        {
+            activeWorkspace?.Shutdown();
+            // 确保端口与当前设置同步（若用户在 Settings 里改过端口）
+            oscUdpService.EnsureListening(settingsView.DefaultRxPort);
+
+            bool openAsDebug = settingsView.IsDebugMode || plugin.IsDebug;
+            var workspace = new DeviceWorkspaceView(plugin, isDebugMode: openAsDebug);
+
+            workspace.RealOscPacketEmit += (_, pkt) =>
+            {
+                oscUdpService.SendFloat(
+                    settingsView.DefaultHost,
+                    settingsView.DefaultTxPort,
+                    pkt.OscAddress,
+                    pkt.Value);
+            };
+
+            workspace.BackRequested += (_, _) =>
+            {
+                activeWorkspace = null;
+                deviceShowcase.RefreshPlugins();
+                mainWindow.SetContent(deviceShowcase);
+            };
+
+            activeWorkspace = workspace;
+            mainWindow.SetContent(workspace);
+        };
+
+        deviceShowcase.AddPluginClicked += (_, _) =>
+        {
+            var addDialog = new AddUserPluginWindow
+            {
+                Owner = mainWindow
+            };
+
+            if (addDialog.ShowDialog() == true)
+            {
+                deviceShowcase.RefreshPlugins();
+            }
+        };
+
         sideToolBar.NavigationRequested += (_, target) =>
         {
+            activeWorkspace?.Shutdown();
+            activeWorkspace = null;
+
             switch (target)
             {
                 case ToolBarTarget.Dashboard:
+                    mainWindow.SetContent(null);
                     break;
                 case ToolBarTarget.Device:
+                    // 每次切回设备页也确保使用最新端口监听
+                    oscUdpService.EnsureListening(settingsView.DefaultRxPort);
+                    deviceShowcase.RefreshPlugins();
+                    mainWindow.SetContent(deviceShowcase);
                     break;
                 case ToolBarTarget.Settings:
+                    mainWindow.SetContent(settingsView);
                     break;
             }
         };
@@ -155,6 +236,9 @@ public static class Program
 
         mainWindow.Closed += (_, _) =>
         {
+            activeWorkspace?.Shutdown();
+            oscUdpService.Dispose();
+
             if (hwndSource != null)
             {
                 Shell_NotifyIcon(NIM_DELETE, ref nid);

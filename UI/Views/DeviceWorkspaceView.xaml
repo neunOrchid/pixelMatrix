@@ -1,0 +1,607 @@
+﻿<UserControl x:Class="pixelMatrix.UI.Views.DeviceWorkspaceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:pixelMatrix.UI.Localization"
+             Width="1214"
+             Height="766"
+             Margin="64,32,0,0"
+             HorizontalAlignment="Left"
+             VerticalAlignment="Top"
+             Background="Transparent"
+             Foreground="#E4E4E7"
+             FontFamily="Microsoft YaHei UI, Consolas">
+
+    <UserControl.Resources>
+        <Style x:Key="SolidInputStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="#CC0E0E12"/>
+            <Setter Property="Foreground" Value="#F4F4F5"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="FontFamily" Value="Consolas"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="CaretBrush" Value="#8B5CF6"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="FlatBlockBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#CC222229"/>
+            <Setter Property="Foreground" Value="#E4E4E7"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="13,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E62F2F3A"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#6D28D9"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DangerBlockBtnStyle" TargetType="Button" BasedOn="{StaticResource FlatBlockBtnStyle}">
+            <Setter Property="Background" Value="#CC2A1619"/>
+            <Setter Property="Foreground" Value="#FCA5A5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#E6991B1B"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#7F1D1D"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FlushPurpleToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="#CC1D1D24"/>
+            <Setter Property="Foreground" Value="#A1A1AA"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="13,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Surf" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surf" Property="Background" Value="#E0282832"/>
+                                <Setter Property="Foreground" Value="#F4F4F5"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Surf" Property="Background" Value="#6D28D9"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="True"/>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Surf" Property="Background" Value="#7C3AED"/>
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="FlushWarnToggleStyle" TargetType="ToggleButton" BasedOn="{StaticResource FlushPurpleToggleStyle}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Surf" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surf" Property="Background" Value="#E02B2125"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Surf" Property="Background" Value="#B91C1C"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SegmentCursorRadioStyle" TargetType="RadioButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#8E8E9A"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="False"/>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="Background" Value="#14FFFFFF"/>
+                                <Setter Property="Foreground" Value="#E4E4E7"/>
+                            </MultiTrigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- 半透明覆盖层，保留底层 DecorCanvas 动效透出 -->
+    <Grid Background="#990B0B0E" ClipToBounds="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ==================== 顶部主控色块条 ==================== -->
+        <Grid Grid.Row="0" Background="#D91B1B22">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 返回按钮 + 设备标识 -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="BtnBack" Content="← 返回" Height="44" Padding="16,0" Style="{StaticResource FlatBlockBtnStyle}" Click="BtnBack_Click"/>
+                <Border x:Name="BadgeOrigin" Background="#6D28D9" Padding="8,3" Margin="12,0,10,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtOriginBadge" Text="DEBUG" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF"/>
+                </Border>
+                <TextBlock x:Name="TxtDeviceTitle" Text="pixelMatrix 工作台" FontSize="13" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TxtParamBadge" Text="" FontFamily="Consolas" FontSize="10.5" Foreground="#8E8E9A" VerticalAlignment="Center" Margin="10,0,14,0" MaxWidth="230" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+
+            <!-- 模式滑动游标（长文本滚动 / 图像框图量化） -->
+            <Grid x:Name="SourceModeGrid" Grid.Column="1" Width="240" Height="44" Background="#CC141419">
+                <Border x:Name="SourceModeCursor" Width="120" Height="44" Background="#6D28D9" HorizontalAlignment="Left" IsHitTestVisible="False">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="SourceModeCursorTransform" X="0"/>
+                    </Border.RenderTransform>
+                </Border>
+                <UniformGrid Columns="2">
+                    <RadioButton x:Name="RbModeText" GroupName="SrcMode" Content="长文本滚动" IsChecked="True"
+                                 Style="{StaticResource SegmentCursorRadioStyle}" Checked="SourceMode_Checked"/>
+                    <RadioButton x:Name="RbModeImage" GroupName="SrcMode" Content="图像裁切量化"
+                                 Style="{StaticResource SegmentCursorRadioStyle}" Checked="SourceMode_Checked"/>
+                </UniformGrid>
+            </Grid>
+
+            <!-- 右侧核心动作块 -->
+            <StackPanel Grid.Column="3" Orientation="Horizontal">
+                <Button x:Name="BtnStepPkt" Content="单步发 1 包" Height="44" Style="{StaticResource FlatBlockBtnStyle}" Click="BtnStepPkt_Click"/>
+                <ToggleButton x:Name="BtnPlay" Content="▶ 开始推流" Height="44" MinWidth="108" Style="{StaticResource FlushPurpleToggleStyle}"
+                              Checked="BtnPlay_Changed" Unchecked="BtnPlay_Changed"/>
+                <Button x:Name="BtnReset000" Content="全局复位 (000)" Height="44" Style="{StaticResource DangerBlockBtnStyle}" Click="BtnReset000_Click"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- ==================== 主内容区域（已移除滚动条） ==================== -->
+        <Grid Grid.Row="1" ClipToBounds="True">
+            <StackPanel Margin="14">
+
+                <!-- 1. 参数与写模式控制条 -->
+                <Grid Background="#CC18181D" Height="40" Margin="0,0,0,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 分辨率 (2..1024) -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0">
+                        <TextBlock x:Name="TxtGridDimLabel" Text="网格 W×H" FontSize="11.5" Foreground="#8E8E9A" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBox x:Name="TxtWidth" Width="50" Text="16" Style="{StaticResource SolidInputStyle}" LostFocus="DimInput_Changed" KeyDown="DimInput_KeyDown"/>
+                        <TextBlock Text="×" Foreground="#71717A" VerticalAlignment="Center" Margin="5,0"/>
+                        <TextBox x:Name="TxtHeight" Width="50" Text="10" Style="{StaticResource SolidInputStyle}" LostFocus="DimInput_Changed" KeyDown="DimInput_KeyDown"/>
+                        <TextBlock x:Name="TxtTotalCells" Text="160 px" FontFamily="Consolas" FontSize="11.5" Foreground="#A78BFA" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    </StackPanel>
+
+                    <!-- 写模式滑动游标 -->
+                    <Grid x:Name="WriteModeGrid" Grid.Column="1" Width="210" Height="40" Background="#CC121216">
+                        <Border x:Name="WriteModeCursor" Width="105" Height="40" Background="#6D28D9" HorizontalAlignment="Left" IsHitTestVisible="False">
+                            <Border.RenderTransform>
+                                <TranslateTransform x:Name="WriteModeCursorTransform" X="0"/>
+                            </Border.RenderTransform>
+                        </Border>
+                        <UniformGrid Columns="2">
+                            <RadioButton x:Name="RbWrite127" GroupName="WriteMode" Content="127 左移滚动" IsChecked="True"
+                                         Style="{StaticResource SegmentCursorRadioStyle}" Checked="WriteMode_Checked"/>
+                            <RadioButton x:Name="RbWrite126" GroupName="WriteMode" Content="126 静态扫描"
+                                         Style="{StaticResource SegmentCursorRadioStyle}" Checked="WriteMode_Checked"/>
+                        </UniformGrid>
+                    </Grid>
+
+                    <!-- 轮询间隔 -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                        <TextBlock x:Name="TxtPollIntervalLabel" Text="轮询(ms)" FontSize="11.5" Foreground="#8E8E9A" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBox x:Name="TxtTxInterval" Width="50" Text="15" Style="{StaticResource SolidInputStyle}" TextChanged="ClockParam_Changed"/>
+                    </StackPanel>
+
+                    <!-- 灰阶快传 + 循环推流 -->
+                    <StackPanel Grid.Column="3" Orientation="Horizontal">
+                        <ToggleButton x:Name="ToggleGreedy" Content="灰阶快传" IsChecked="True" Height="40"
+                                      Style="{StaticResource FlushPurpleToggleStyle}" Checked="SourceOption_Changed" Unchecked="SourceOption_Changed"/>
+                        <ToggleButton x:Name="ToggleLoop" Content="循环推流" IsChecked="True" Height="40"
+                                      Style="{StaticResource FlushPurpleToggleStyle}"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- 1B. 文本源条（含单色自选） -->
+                <Grid x:Name="PanelTextSource" Background="#CC15151A" Height="42" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TxtTextSourceLabel" Grid.Column="0" Text="文本源" FontSize="11.5" Foreground="#A78BFA" FontWeight="SemiBold" VerticalAlignment="Center" Margin="14,0,12,0"/>
+                    <TextBox x:Name="TxtSourceText" Grid.Column="1" Text="HELLO 2026! pixelMatrix v2.3 >>>"
+                             Style="{StaticResource SolidInputStyle}" FontFamily="Microsoft YaHei UI" Margin="0,4,10,4"
+                             LostFocus="SourceOption_Changed" KeyDown="TxtSourceText_KeyDown"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <ToggleButton x:Name="ToggleRainbow" Content="彩色渐变" IsChecked="True" Height="42"
+                                      Style="{StaticResource FlushPurpleToggleStyle}" Checked="ToggleRainbow_Changed" Unchecked="ToggleRainbow_Changed"/>
+                        <Button x:Name="BtnTextColor" Height="42" Padding="10,0" Style="{StaticResource FlatBlockBtnStyle}" Click="BtnTextColor_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border x:Name="TextColorSwatch" Width="14" Height="14" Background="#194B65" BorderBrush="#FFFFFF" BorderThickness="1" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtTextColorBtn" Text="颜色" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <ToggleButton x:Name="ToggleCrisp" Content="硬阈值点阵" IsChecked="False" Height="42"
+                                      Style="{StaticResource FlushPurpleToggleStyle}" Checked="SourceOption_Changed" Unchecked="SourceOption_Changed"/>
+                        <Button x:Name="BtnApplySource" Content="应用文本" Height="42" Style="{StaticResource FlatBlockBtnStyle}" Click="BtnApplySource_Click"/>
+                    </StackPanel>
+
+                    <!-- 文本单色快捷选择器 -->
+                    <Popup x:Name="TextColorPopup" PlacementTarget="{Binding ElementName=BtnTextColor}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+                        <Border Background="#F016161C" BorderBrush="#6D28D9" BorderThickness="1" Padding="10" Width="230">
+                            <StackPanel>
+                                <UniformGrid Columns="6" Margin="0,0,0,8">
+                                    <Button Height="22" Margin="2" Background="#FF2424" BorderThickness="0" Cursor="Hand" Tag="20,1,1" Click="PresetTextColor_Click"/>
+                                    <Button Height="22" Margin="2" Background="#FF8A1E" BorderThickness="0" Cursor="Hand" Tag="20,9,1" Click="PresetTextColor_Click"/>
+                                    <Button Height="22" Margin="2" Background="#FFE624" BorderThickness="0" Cursor="Hand" Tag="20,18,1" Click="PresetTextColor_Click"/>
+                                    <Button Height="22" Margin="2" Background="#24E65A" BorderThickness="0" Cursor="Hand" Tag="1,18,6" Click="PresetTextColor_Click"/>
+                                    <Button Height="22" Margin="2" Background="#24C8FF" BorderThickness="0" Cursor="Hand" Tag="1,15,20" Click="PresetTextColor_Click"/>
+                                    <Button Height="22" Margin="2" Background="#3B6EFF" BorderThickness="0" Cursor="Hand" Tag="4,8,20" Click="PresetTextColor_Click"/>
+                                    <Button Height="22" Margin="2" Background="#A855F7" BorderThickness="0" Cursor="Hand" Tag="13,6,20" Click="PresetTextColor_Click"/>
+                                    <Button Height="22" Margin="2" Background="#FF45A8" BorderThickness="0" Cursor="Hand" Tag="20,4,13" Click="PresetTextColor_Click"/>
+                                    <Button Height="22" Margin="2" Background="#FFFFFF" BorderThickness="0" Cursor="Hand" Tag="20,20,20" Click="PresetTextColor_Click"/>
+                                    <Button Height="22" Margin="2" Background="#B8B8C2" BorderThickness="0" Cursor="Hand" Tag="14,14,14" Click="PresetTextColor_Click"/>
+                                    <Button Height="22" Margin="2" Background="#71717A" BorderThickness="0" Cursor="Hand" Tag="8,8,8" Click="PresetTextColor_Click"/>
+                                    <Button Height="22" Margin="2" Background="#194B65" BorderThickness="0" Cursor="Hand" Tag="5,15,20" Click="PresetTextColor_Click"/>
+                                </UniformGrid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TxtCustomTextColor" Grid.Column="0" Text="#38BDF8" Style="{StaticResource SolidInputStyle}" Margin="0,0,6,0" KeyDown="TxtCustomTextColor_KeyDown"/>
+                                    <Button Grid.Column="1" Content="OK" Padding="10,4" Style="{StaticResource FlatBlockBtnStyle}" Click="BtnApplyCustomTextColor_Click"/>
+                                </Grid>
+                                <TextBlock x:Name="TxtColorError" Visibility="Collapsed" FontSize="10.5" Foreground="#F87171" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
+
+                <!-- 1C. 图像源条（含框图裁切控制） -->
+                <Grid x:Name="PanelImageSource" Background="#CC15151A" Height="42" Margin="0,0,0,10" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TxtImageSourceLabel" Grid.Column="0" Text="图像源" FontSize="11.5" Foreground="#A78BFA" FontWeight="SemiBold" VerticalAlignment="Center" Margin="14,0,12,0"/>
+                    <TextBlock x:Name="TxtImageInfo" Grid.Column="1" Text="拖动蓝色裁切框或右下角手柄裁切，支持直接拖入本地图片" FontSize="11.5" Foreground="#8E8E9A" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <ToggleButton x:Name="ToggleNearestSample" Content="邻近锐利采样" IsChecked="False" Height="42"
+                                      Style="{StaticResource FlushPurpleToggleStyle}" Checked="SourceOption_Changed" Unchecked="SourceOption_Changed"/>
+                        <Button x:Name="BtnFitCrop" Content="适配最大框" Height="42" Style="{StaticResource FlatBlockBtnStyle}" Click="BtnFitCrop_Click"/>
+                        <Button x:Name="Btn1To1Crop" Content="1:1 像素框" Height="42" Style="{StaticResource FlatBlockBtnStyle}" Click="Btn1To1Crop_Click"/>
+                        <Button x:Name="BtnImportImage" Content="导入本地图片" Height="42" Style="{StaticResource FlatBlockBtnStyle}" Click="BtnImportImage_Click"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- 2. 双画布核心主舞台 -->
+                <Grid Height="260" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.2*"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="1*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 左：源矩阵（文本长带 OR 图像框图裁切+量化双格） -->
+                    <Grid Grid.Column="0" Background="#CC0E0E12" ClipToBounds="True">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="28"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Background="#D91C1C23">
+                            <TextBlock x:Name="TxtSrcPaneTitle" Text="源矩阵 // 离屏长带" FontSize="11" FontWeight="SemiBold" Foreground="#A1A1AA" VerticalAlignment="Center" Margin="12,0"/>
+                            <TextBlock x:Name="TxtProgressInfo" Text="推流进度: 0 列" FontFamily="Consolas" FontSize="11" Foreground="#A78BFA" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        </Grid>
+
+                        <!-- 文本长带视图（无滚动条） -->
+                        <Grid x:Name="SrcStripHost" Grid.Row="1" Background="#B30A0A0D" ClipToBounds="True">
+                            <Image x:Name="ImgSourceMatrix" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10">
+                                <Image.RenderTransform>
+                                    <TranslateTransform x:Name="SourceMatrixPanTransform" X="0"/>
+                                </Image.RenderTransform>
+                            </Image>
+                        </Grid>
+
+                        <!-- 图像框图裁切 + 量化预览双视图 -->
+                        <Grid x:Name="ImageSourceDualGrid" Grid.Row="1" Visibility="Collapsed" Background="#B30A0A0D">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1*"/>
+                                <ColumnDefinition Width="4"/>
+                                <ColumnDefinition Width="1*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- 左半：交互式框图裁切区 -->
+                            <Grid x:Name="CropHostGrid" Grid.Column="0" Background="#CC09090C" ClipToBounds="True"
+                                  AllowDrop="True" DragOver="CropHost_DragOver" Drop="CropHost_Drop"
+                                  SizeChanged="CropHost_SizeChanged">
+                                <Canvas x:Name="CropCanvas" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        Background="Transparent" Cursor="SizeAll"
+                                        MouseLeftButtonDown="CropCanvas_MouseLeftButtonDown"
+                                        MouseMove="CropCanvas_MouseMove"
+                                        MouseLeftButtonUp="CropCanvas_MouseLeftButtonUp">
+                                    <Image x:Name="ImgCropBase" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                    <Rectangle x:Name="MaskTop" Fill="#96000000" IsHitTestVisible="False"/>
+                                    <Rectangle x:Name="MaskBottom" Fill="#96000000" IsHitTestVisible="False"/>
+                                    <Rectangle x:Name="MaskLeft" Fill="#96000000" IsHitTestVisible="False"/>
+                                    <Rectangle x:Name="MaskRight" Fill="#96000000" IsHitTestVisible="False"/>
+                                    <Rectangle x:Name="CropBorderRect" Stroke="#38BDF8" StrokeThickness="2" Fill="Transparent" IsHitTestVisible="False"/>
+                                    <Rectangle x:Name="CropResizeHandle" Width="10" Height="10" Fill="#FFFFFF" Cursor="SizeNWSE" IsHitTestVisible="False"/>
+                                </Canvas>
+                            </Grid>
+
+                            <!-- 右半：8,000 色量化预览 -->
+                            <Grid Grid.Column="2" Background="#CC09090C">
+                                <Image x:Name="ImgQuantPreview" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor" Margin="8"/>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+
+                    <!-- 右：模型端 2D 显存画布 -->
+                    <Grid Grid.Column="2" Background="#CC0E0E12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="28"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Background="#D91C1C23">
+                            <TextBlock x:Name="TxtVramPaneTitle" Text="模型端 2D 显存 // 右上角 Cursor=0" FontSize="11" FontWeight="SemiBold" Foreground="#A1A1AA" VerticalAlignment="Center" Margin="12,0"/>
+                            <TextBlock x:Name="TxtCursorStatus" Text="Cursor=0 [c=0,r=0]" FontFamily="Consolas" FontSize="11" Foreground="#38BDF8" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        </Grid>
+                        <Grid Grid.Row="1" Background="#B30A0A0D">
+                            <Image x:Name="ImgVram2D" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor" Margin="12"/>
+
+                            <!-- 普通模式无真实 Avatar 回执时的明确状态遮罩 -->
+                            <Grid x:Name="WaitingAvatarOverlay" Background="#CC0C0C10" Visibility="Collapsed">
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20">
+                                    <TextBlock x:Name="TxtWaitingAckTitle" Text="等待 VRChat Avatar 上行回执 (Ack)"
+                                               FontSize="13" FontWeight="Bold" Foreground="#E4E4E7" HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="TxtWaitingAckAddr"
+                                               Text="/avatar/parameters/..."
+                                               FontFamily="Consolas" FontSize="11" Foreground="#A78BFA"
+                                               HorizontalAlignment="Center" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
+                                    <TextBlock x:Name="TxtWaitingAckDesc" Text="普通模式下仅在收到模型真实 Ack 电平翻转后才推进显存渲染&#x0a;如需离线本地预览，请前往 Settings 开启 Debug 模式"
+                                               FontSize="11" Foreground="#71717A" HorizontalAlignment="Center"
+                                               TextAlignment="Center" Margin="0,8,0,0" LineHeight="17"/>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+                <!-- 3. 双示波器条（常驻） -->
+                <StackPanel Margin="0,0,0,10">
+                    <Grid Background="#D91C1C23" Height="28">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0">
+                            <TextBlock x:Name="TxtBusFloatLabel" Text="BUS FLOAT" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="#71717A" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="TxtMonFloat" Text="+0.000000f (|f|=0.0000)" FontFamily="Consolas" FontSize="11.5" FontWeight="Bold" Foreground="#F4F4F5" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <Border x:Name="WaveSwatchChip" Width="14" Height="14" Background="#0D0D0D" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TxtWaveColor" Text="rgb(0, 0, 0)" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#E4E4E7" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                            <TextBlock x:Name="TxtWaveLv20" Text="1~20: R=01 G=01 B=01" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                            <TextBlock x:Name="TxtWaveCode80" Text="码: R=001 G=021 B=041 [灰=061]" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#FACC15" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Height="60" Background="#CC0B0B0F">
+                        <Image x:Name="ImgFloatWave" Stretch="Fill"/>
+                        <TextBlock x:Name="TxtFloatWaveTitle" Text="FLOAT |f| 码字波形" FontFamily="Consolas" FontSize="10" Foreground="#52525B" Margin="10,4,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
+                    </Grid>
+
+                    <Grid Height="60" Background="#CC0F0F14">
+                        <Image x:Name="ImgRgbWave" Stretch="Fill"/>
+                        <TextBlock x:Name="TxtRgbWaveTitle" Text="RGB 20级色阶同屏折线" FontFamily="Consolas" FontSize="10" Foreground="#52525B" Margin="10,4,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
+                    </Grid>
+                </StackPanel>
+
+                <!-- ==================== DEBUG 满血专属区（普通版自动隐藏） ==================== -->
+                <StackPanel x:Name="DebugSection">
+                    <!-- D1. OSC 链路仿真与故障注入条 -->
+                    <Grid Background="#CC1A1722" Height="40" Margin="0,0,0,2">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="#6D28D9" Padding="10,0" Height="40">
+                                <TextBlock x:Name="TxtDebugBanner" Text="DEBUG // 仿真回环" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                            </Border>
+                            <ToggleButton x:Name="ToggleLagSim" Content="模拟卡顿" Height="40" Style="{StaticResource FlushWarnToggleStyle}"
+                                          Checked="LagSim_Changed" Unchecked="LagSim_Changed"/>
+                            <TextBlock x:Name="TxtLatencyLabel" Text="延迟" FontSize="11" Foreground="#A1A1AA" VerticalAlignment="Center" Margin="10,0,4,0"/>
+                            <TextBox x:Name="TxtRxLatency" Width="42" Text="15" Style="{StaticResource SolidInputStyle}" TextChanged="ClockParam_Changed"/>
+                            <TextBlock x:Name="TxtDropRateLabel" Text="丢包%" FontSize="11" Foreground="#A1A1AA" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                            <TextBox x:Name="TxtDropRate" Width="38" Text="5" Style="{StaticResource SolidInputStyle}"/>
+                            <TextBlock x:Name="TxtTimeoutLabel" Text="超时" FontSize="11" Foreground="#A1A1AA" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                            <TextBox x:Name="TxtAckTimeout" Width="44" Text="60" Style="{StaticResource SolidInputStyle}" TextChanged="ClockParam_Changed"/>
+                            <ToggleButton x:Name="ToggleAdaptiveClock" Content="自适应时钟" IsChecked="True" Height="40" Margin="8,0,0,0"
+                                          Style="{StaticResource FlushPurpleToggleStyle}" Checked="ClockParam_Changed" Unchecked="ClockParam_Changed"/>
+                            <TextBlock x:Name="TxtAdaptiveReadout" Text="TO:60 | CLK:15" FontFamily="Consolas" FontSize="11" Foreground="#38BDF8" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0"/>
+                            <ToggleButton x:Name="ToggleArqGate" Content="ARQ 流控" IsChecked="True" Height="40"
+                                          Style="{StaticResource FlushPurpleToggleStyle}" Checked="ArqGate_Changed" Unchecked="ArqGate_Changed"/>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="4×3" Height="40" Padding="9,0" Style="{StaticResource FlatBlockBtnStyle}" Tag="4,3" Click="PresetSize_Click"/>
+                            <Button Content="16×10" Height="40" Padding="9,0" Style="{StaticResource FlatBlockBtnStyle}" Tag="16,10" Click="PresetSize_Click"/>
+                            <Button Content="32×16" Height="40" Padding="9,0" Style="{StaticResource FlatBlockBtnStyle}" Tag="32,16" Click="PresetSize_Click"/>
+                            <Button x:Name="BtnLagSpike" Content="⚡ 突发卡顿" Height="40" Style="{StaticResource DangerBlockBtnStyle}" Click="BtnLagSpike_Click"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- D2. 四联状态遥测 -->
+                    <UniformGrid Columns="4" Height="50" Margin="0,0,0,10">
+                        <Border Background="#CC18181D" Padding="12,6" Margin="0,0,2,0">
+                            <StackPanel>
+                                <TextBlock x:Name="TxtMonSeqTitle" Text="流水号 &amp; 奇偶极性" FontSize="10.5" Foreground="#71717A"/>
+                                <TextBlock x:Name="TxtMonSeq" Text="#0 | 静默 (0)" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#F4F4F5" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#CC18181D" Padding="12,6" Margin="0,0,2,0">
+                            <StackPanel>
+                                <TextBlock x:Name="TxtMonCodeTitle" Text="绝对值载荷 (Code 000~127)" FontSize="10.5" Foreground="#71717A"/>
+                                <TextBlock x:Name="TxtMonCode" Text="000 (Bus Reset)" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#F4F4F5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#CC18181D" Padding="12,6" Margin="0,0,2,0">
+                            <StackPanel>
+                                <TextBlock x:Name="TxtMonRxStateTitle" Text="模型端状态 &amp; Dirty Mask" FontSize="10.5" Foreground="#71717A"/>
+                                <TextBlock x:Name="TxtMonRxState" Text="IDLE | Mask=(0,0,0)" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#4ADE80" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#CC18181D" Padding="12,6">
+                            <StackPanel>
+                                <TextBlock x:Name="TxtMonLossTitle" Text="ARQ 重传 / 顶包 / 失步统计" FontSize="10.5" Foreground="#71717A"/>
+                                <TextBlock x:Name="TxtMonLoss" Text="重传 0 | 顶包 0 | 失步 0" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#A1A1AA" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <!-- D3. 1D 一维灯带滑动窗口拓扑（无滚动条） -->
+                    <StackPanel Background="#CC0E0E12" Margin="0,0,0,10">
+                        <Grid Background="#D91C1C23" Height="26">
+                            <TextBlock x:Name="TxtLinearTitle" Text="1D 一维灯带拓扑 (大分辨率自动显示游标附近 256 格窗口)" FontSize="11" FontWeight="SemiBold" Foreground="#38BDF8" VerticalAlignment="Center" Margin="12,0"/>
+                            <TextBlock x:Name="TxtLinearInfo" Text="16×10 = 160 格 | Cursor = 0" FontFamily="Consolas" FontSize="11" Foreground="#A1A1AA" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        </Grid>
+                        <Grid Height="50" Background="#B30A0A0D" ClipToBounds="True">
+                            <Image x:Name="ImgLinearStrip" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,4"/>
+                        </Grid>
+                        <Grid Background="#CC141418" Height="24">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0">
+                                <TextBlock x:Name="TxtCursorInterval" Text="步进间隔: -- ms" FontFamily="Consolas" FontSize="11" Foreground="#A1A1AA" Margin="0,0,18,0"/>
+                                <TextBlock x:Name="TxtCursorSpeed" Text="游标速度: 0.0 px/s" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="#FACC15" Margin="0,0,18,0"/>
+                                <TextBlock x:Name="TxtEtaInfo" Text="当前队列: 0 包" FontFamily="Consolas" FontSize="11" Foreground="#4ADE80"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- D4. 三栏双工日志（无滚动条） -->
+                    <Grid Background="#D91C1C23" Height="34">
+                        <TextBlock x:Name="TxtLogsHeader" Text="双工实时日志 &amp; 测速" FontSize="11.5" FontWeight="SemiBold" Foreground="#F59E0B" VerticalAlignment="Center" Margin="12,0"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <ToggleButton x:Name="ToggleFreezeLogs" Content="冻结复制" Height="34" Style="{StaticResource FlushPurpleToggleStyle}"
+                                          Checked="FreezeLogs_Changed" Unchecked="FreezeLogs_Changed"/>
+                            <Button x:Name="BtnCopyAllLogs" Content="复制全部" Height="34" Style="{StaticResource FlatBlockBtnStyle}" Click="BtnCopyAllLogs_Click"/>
+                            <Button x:Name="BtnClearLogs" Content="清空" Height="34" Style="{StaticResource FlatBlockBtnStyle}" Click="BtnClearLogs_Click"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Height="170">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*"/>
+                            <ColumnDefinition Width="2"/>
+                            <ColumnDefinition Width="1*"/>
+                            <ColumnDefinition Width="2"/>
+                            <ColumnDefinition Width="1.45*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Grid.Column="0" Background="#CC0B0B0F">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="24"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Grid Background="#CC16161B">
+                                <TextBlock x:Name="TxtLogTxTitle" Text="▲ TX" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" Margin="10,0"/>
+                                <TextBlock x:Name="TxtRateTx" Text="0.0 msgs/s" FontFamily="Consolas" FontSize="10.5" Foreground="#FACC15" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            </Grid>
+                            <TextBox x:Name="TxtLogTx" Grid.Row="1" IsReadOnly="True" Background="Transparent" Foreground="#BAE6FD" BorderThickness="0"
+                                     FontFamily="Consolas" FontSize="10.5" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden" TextWrapping="Wrap" Padding="8,6"/>
+                        </Grid>
+
+                        <Grid Grid.Column="2" Background="#CC0B0B0F">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="24"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Grid Background="#CC16161B">
+                                <TextBlock x:Name="TxtLogRxTitle" Text="▼ RX" FontSize="11" FontWeight="Bold" Foreground="#4ADE80" VerticalAlignment="Center" Margin="10,0"/>
+                                <TextBlock x:Name="TxtRateRx" Text="0.0 msgs/s" FontFamily="Consolas" FontSize="10.5" Foreground="#FACC15" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            </Grid>
+                            <TextBox x:Name="TxtLogRx" Grid.Row="1" IsReadOnly="True" Background="Transparent" Foreground="#BBF7D0" BorderThickness="0"
+                                     FontFamily="Consolas" FontSize="10.5" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden" TextWrapping="Wrap" Padding="8,6"/>
+                        </Grid>
+
+                        <Grid Grid.Column="4" Background="#CC0B0B0F">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="24"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Grid Background="#CC16161B">
+                                <TextBlock x:Name="TxtLogDuplexTitle" Text="⇄ 双工时序" FontSize="11" FontWeight="Bold" Foreground="#F59E0B" VerticalAlignment="Center" Margin="10,0"/>
+                                <TextBlock x:Name="TxtRateDuplex" Text="0.0 msgs/s" FontFamily="Consolas" FontSize="10.5" Foreground="#FACC15" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            </Grid>
+                            <TextBox x:Name="TxtLogDuplex" Grid.Row="1" IsReadOnly="True" Background="Transparent" Foreground="#E4E4E7" BorderThickness="0"
+                                     FontFamily="Consolas" FontSize="10.5" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden" TextWrapping="Wrap" Padding="8,6"/>
+                        </Grid>
+                    </Grid>
+                </StackPanel>
+
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

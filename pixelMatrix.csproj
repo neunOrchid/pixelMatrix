@@ -12,9 +12,6 @@
 	<ItemGroup>
 		<Folder Include="DocsAndProfiles\UserProfiles\" />
 		<Folder Include="DocsAndProfiles\OfficialProfiles\" />
-		<Folder Include="Driver\Transport\" />
-		<Folder Include="Driver\Protocol\" />
-		<Folder Include="Driver\Sources\" />
 		<Folder Include="UI\Controls\" />
 		<Folder Include="UI\ViewModels\" />
 	</ItemGroup>
@@ -26,6 +23,15 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Compile Update="Core\MatrixBuffer.cs">
+		  <Generator>MSBuild:Compile</Generator>
+		</Compile>
+		<Compile Update="Core\MatrixModels.cs">
+		  <Generator>MSBuild:Compile</Generator>
+		</Compile>
+		<Compile Update="Driver\Protocol\OscFrameCodec.cs">
+		  <Generator>MSBuild:Compile</Generator>
+		</Compile>
 		<Compile Update="Program.cs">
 			<Generator>MSBuild:Compile</Generator>
 		</Compile>

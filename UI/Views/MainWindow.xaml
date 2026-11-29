@@ -86,7 +86,8 @@
     <Border BorderBrush="#27272A" BorderThickness="1" Background="#141414">
         <Grid x:Name="RootGrid">
             <!-- 大型点阵填充层：避开左侧 Bar (Left >= 95)，右下角高密度并越界裁切 -->
-            <Canvas Width="1278"
+            <Canvas x:Name="DecorCanvas"
+                    Width="1278"
                     Height="798"
                     IsHitTestVisible="False"
                     ClipToBounds="True"

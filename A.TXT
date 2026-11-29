@@ -1,0 +1,7 @@
+文件路径	命名空间	职责
+Core\MatrixModels.cs	pixelMatrix.Core	20 级像素、掩码、写模式、数据包、遥测快照模型
+Core\MatrixBuffer.cs	pixelMatrix.Core	一维显存状态机（000..127 码字执行、游标与 2D 映射）
+Driver\Protocol\OscFrameCodec.cs	pixelMatrix.Driver.Protocol	列打包编码（灰阶快传、冲突隐式进格、步进与极性 Float）
+Driver\Sources\IPixelSource.cs	pixelMatrix.Driver.Sources	数据源接口契约（文本长带/图像量化等后续实现此接口）
+Driver\Transport\ITransportChannel.cs	pixelMatrix.Driver.Transport	传输通道接口 + 内置本地环回仿真通道（无硬件可直接联调）
+Core\MatrixSession.cs	pixelMatrix.Core	推流调度、半双工 ARQ 超时重传、自适应时钟与遥测统计
