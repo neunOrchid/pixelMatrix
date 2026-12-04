@@ -1,0 +1,7 @@
+{
+  "name": "test",
+  "description": "16x10 点阵设备预设",
+  "parameterName": "/avatar/parameters/official_pixelMatrix/pixelMatrix_Test/16x10/Bus/0",
+  "width": 16,
+  "height": 10
+}

@@ -79,19 +79,25 @@ public static class Program
         Panel.SetZIndex(sideToolBar, 15);
         mainWindow.RootGrid.Children.Add(sideToolBar);
 
+        var dashboardView = new DashboardView();
         var deviceShowcase = new DeviceShowcaseView();
         var settingsView = new SettingsView();
         var oscUdpService = new OscUdpService();
-        DeviceWorkspaceView? activeWorkspace = null;
 
-        // 程序启动时立即开启全局 OSC 监听（默认 9001），确保在橱窗界面即可捕获实时设备信号
+        // 启动默认显示 Dashboard
+        mainWindow.SetContent(dashboardView);
+
+        // 同步 9002 旁路镜像初始状态
+        oscUdpService.IsMirror9002Enabled = settingsView.IsOscMirror9002;
+
+        // 程序启动时立即开启全局 OSC 监听（默认 9001），确保在任何页面均可捕获实时设备信号
         oscUdpService.EnsureListening(settingsView.DefaultRxPort);
 
         oscUdpService.BoolParameterReceived += (_, msg) =>
         {
             if (msg.Address.Contains("/Ack", StringComparison.OrdinalIgnoreCase))
             {
-                activeWorkspace?.OnRealAckReceived(msg.Value);
+                DeviceWorkspaceView.DispatchRealAckToAll(msg.Address, msg.Value);
             }
         };
 
@@ -101,32 +107,48 @@ public static class Program
             deviceShowcase.RefreshPlugins();
         };
 
+        settingsView.OscMirror9002Changed += (_, enabled) =>
+        {
+            oscUdpService.IsMirror9002Enabled = enabled;
+        };
+
         deviceShowcase.PluginClicked += (_, plugin) =>
         {
-            activeWorkspace?.Shutdown();
             // 确保端口与当前设置同步（若用户在 Settings 里改过端口）
             oscUdpService.EnsureListening(settingsView.DefaultRxPort);
 
             bool openAsDebug = settingsView.IsDebugMode || plugin.IsDebug;
-            var workspace = new DeviceWorkspaceView(plugin, isDebugMode: openAsDebug);
-
-            workspace.RealOscPacketEmit += (_, pkt) =>
+            bool isNew = true;
+            foreach (var existing in DeviceWorkspaceView.ActiveWorkspaces)
             {
-                oscUdpService.SendFloat(
-                    settingsView.DefaultHost,
-                    settingsView.DefaultTxPort,
-                    pkt.OscAddress,
-                    pkt.Value);
-            };
+                if (string.Equals(existing.ActiveParameterName, plugin.ParameterName, StringComparison.Ordinal))
+                {
+                    isNew = false;
+                    break;
+                }
+            }
 
-            workspace.BackRequested += (_, _) =>
+            var workspace = DeviceWorkspaceView.GetOrCreate(
+                plugin,
+                isDebugMode: openAsDebug,
+                oscEmitter: (addr, val) =>
+                {
+                    oscUdpService.SendFloat(
+                        settingsView.DefaultHost,
+                        settingsView.DefaultTxPort,
+                        addr,
+                        val);
+                });
+
+            if (isNew)
             {
-                activeWorkspace = null;
-                deviceShowcase.RefreshPlugins();
-                mainWindow.SetContent(deviceShowcase);
-            };
+                workspace.BackRequested += (_, _) =>
+                {
+                    deviceShowcase.RefreshPlugins();
+                    mainWindow.SetContent(deviceShowcase);
+                };
+            }
 
-            activeWorkspace = workspace;
             mainWindow.SetContent(workspace);
         };
 
@@ -145,13 +167,12 @@ public static class Program
 
         sideToolBar.NavigationRequested += (_, target) =>
         {
-            activeWorkspace?.Shutdown();
-            activeWorkspace = null;
-
+            // 切换导航时不销毁工作区实例，保持后台推流不断线
             switch (target)
             {
                 case ToolBarTarget.Dashboard:
-                    mainWindow.SetContent(null);
+                    dashboardView.RefreshDashboard();
+                    mainWindow.SetContent(dashboardView);
                     break;
                 case ToolBarTarget.Device:
                     // 每次切回设备页也确保使用最新端口监听
@@ -236,7 +257,7 @@ public static class Program
 
         mainWindow.Closed += (_, _) =>
         {
-            activeWorkspace?.Shutdown();
+            DeviceWorkspaceView.ShutdownAll();
             oscUdpService.Dispose();
 
             if (hwndSource != null)

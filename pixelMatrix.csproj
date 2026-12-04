@@ -11,26 +11,56 @@
 
 	<ItemGroup>
 		<Folder Include="DocsAndProfiles\UserProfiles\" />
-		<Folder Include="DocsAndProfiles\OfficialProfiles\" />
 		<Folder Include="UI\Controls\" />
 		<Folder Include="UI\ViewModels\" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<Content Include="UI\icon\Icon.ico">
+		<Content Include="HTML\Test 01 旧\pixelMatrix_StrictOSC_Fixed - Copy - Copy - Copy - Copy - Copy - Copy - Copy - Copy - Copy.html" />
+		<Content Include="HTML\Test 01 旧\pixelMatrix_StrictOSC_Fixed - Copy - Copy - Copy - Copy - Copy - Copy - Copy - Copy.html" />
+		<Content Include="HTML\Test 01 旧\pixelMatrix_StrictOSC_Fixed - Copy - Copy - Copy - Copy - Copy - Copy - Copy.html" />
+		<Content Include="HTML\Test 01 旧\pixelMatrix_StrictOSC_Fixed - Copy - Copy - Copy - Copy - Copy - Copy.html" />
+		<Content Include="HTML\Test 01 旧\pixelMatrix_StrictOSC_Fixed - Copy - Copy - Copy - Copy - Copy.html" />
+		<Content Include="HTML\Test 01 旧\pixelMatrix_StrictOSC_Fixed - Copy - Copy - Copy - Copy.html" />
+		<Content Include="HTML\Test 01 旧\pixelMatrix_StrictOSC_Fixed - Copy - Copy - Copy.html" />
+		<Content Include="HTML\Test 01 旧\pixelMatrix_StrictOSC_Fixed - Copy - Copy.html" />
+		<Content Include="HTML\Test 01 旧\pixelMatrix_StrictOSC_Fixed - Copy.html" />
+		<Content Include="HTML\Test 01 旧\pixelMatrix_StrictOSC_Fixed.html" />
+		<Content Include="HTML\Test 02\pixelMatrix_StrictOSC_Fixed - Copy - Copy - Copy.html" />
+		<Content Include="HTML\Test 02\pixelMatrix_StrictOSC_Fixed - Copy - Copy.html" />
+		<Content Include="HTML\Test 02\pixelMatrix_StrictOSC_Fixed - Copy.html" />
+		<Content Include="HTML\Test 02\pixelMatrix_StrictOSC_Fixed.html" />
+		<Content Include="Docs\约束\大纲.txt" />
+		<Content Include="Docs\约束\已整理\001\文挡-编码的严格规范与空间自定义.txt" />
+		<Content Include="Docs\约束\已整理\001\文档-光栅游标与三通道步进规范.txt" />
+		<Content Include="Docs\约束\已整理\001\文档-模型上行回执与同步机制.txt" />
+		<Content Include="Docs\约束\已整理\001\文档-通信线路原理与双模传输机制.txt" />
+		<Content Include="Docs\约束\已整理\001\附件-像素排列校对与命名空间.txt" />
+		<Content Include="Docs\约束\已整理\002\文挡-编码的严格规范与空间自定义.txt" />
+		<Content Include="Docs\约束\已整理\002\文档-光栅游标与三通道步进规范.txt" />
+		<Content Include="Docs\约束\已整理\002\文档-模型上行回执与同步机制.txt" />
+		<Content Include="Docs\约束\已整理\002\文档-通信线路原理与双模传输机制.txt" />
+		<Content Include="Docs\约束\已整理\002\附件-像素排列校对与命名空间.txt" />
+		<Content Include="HTML\链路示例\EX01\pixelMatrix_Target_100x80_All8000Colors - Copy.html" />
+		<Content Include="HTML\链路示例\EX01\pixelMatrix_Target_100x80_All8000Colors.html" />
+		<Content Include="HTML\链路示例\EX01\pixelMatrix_Target_200x80_20level.html" />
+		<Content Include="HTML\链路示例\EX01\pixelMatrix_Target_200x80_8000Colors_Random.html" />
+		<Content Include="HTML\链路示例\EX01\pixelMatrix_Target_40x15_20bit.html" />
+		<Content Include="DocsAndProfiles\**\*">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
 		</Content>
 	</ItemGroup>
 
 	<ItemGroup>
 		<Compile Update="Core\MatrixBuffer.cs">
-		  <Generator>MSBuild:Compile</Generator>
+			<Generator>MSBuild:Compile</Generator>
 		</Compile>
 		<Compile Update="Core\MatrixModels.cs">
-		  <Generator>MSBuild:Compile</Generator>
+			<Generator>MSBuild:Compile</Generator>
 		</Compile>
 		<Compile Update="Driver\Protocol\OscFrameCodec.cs">
-		  <Generator>MSBuild:Compile</Generator>
+			<Generator>MSBuild:Compile</Generator>
 		</Compile>
 		<Compile Update="Program.cs">
 			<Generator>MSBuild:Compile</Generator>

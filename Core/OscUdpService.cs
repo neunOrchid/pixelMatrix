@@ -10,12 +10,22 @@ namespace pixelMatrix.Core;
 
 public sealed class OscUdpService : IDisposable
 {
+    private const int MirrorPort = 9002;
+    private static readonly IPEndPoint MirrorEndPoint = new(IPAddress.Loopback, MirrorPort);
+
     private readonly UdpClient _txClient = new();
     private UdpClient? _rxClient;
     private CancellationTokenSource? _rxCts;
     private int _listeningPort = -1;
 
+    public bool IsMirror9002Enabled { get; set; }
+
     public event EventHandler<(string Address, bool Value)>? BoolParameterReceived;
+
+    public OscUdpService()
+    {
+        DisableUdpConnReset(_txClient);
+    }
 
     public void EnsureListening(int rxPort)
     {
@@ -28,6 +38,7 @@ public sealed class OscUdpService : IDisposable
         try
         {
             _rxClient = new UdpClient(new IPEndPoint(IPAddress.Any, rxPort));
+            DisableUdpConnReset(_rxClient);
             _listeningPort = rxPort;
             _rxCts = new CancellationTokenSource();
             _ = ReceiveLoopAsync(_rxClient, _rxCts.Token);
@@ -50,10 +61,40 @@ public sealed class OscUdpService : IDisposable
         {
             byte[] packet = EncodeOscFloat(oscAddress.Trim(), value);
             _txClient.Send(packet, packet.Length, host, txPort);
+            MirrorPacket(packet);
         }
         catch
         {
             // 忽略单次网络不可达异常，交由上层 ARQ 超时机制处理
+        }
+    }
+
+    private void MirrorPacket(byte[] packet)
+    {
+        if (!IsMirror9002Enabled || packet.Length == 0)
+            return;
+
+        try
+        {
+            _txClient.Send(packet, packet.Length, MirrorEndPoint);
+        }
+        catch
+        {
+            // 外部 9002 监听程序未启动或关闭时静默忽略，不影响主总线
+        }
+    }
+
+    private static void DisableUdpConnReset(UdpClient client)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        try
+        {
+            const int SIO_UDP_CONNRESET = -1744830452;
+            client.Client.IOControl((IOControlCode)SIO_UDP_CONNRESET, [0, 0, 0, 0], null);
+        }
+        catch
+        {
+            // 忽略不支持的平台或权限限制
         }
     }
 
@@ -77,6 +118,7 @@ public sealed class OscUdpService : IDisposable
             try
             {
                 UdpReceiveResult result = await client.ReceiveAsync(ct);
+                MirrorPacket(result.Buffer);
                 ParseOscPacket(result.Buffer);
             }
             catch (OperationCanceledException)

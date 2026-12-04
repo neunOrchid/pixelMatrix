@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -19,9 +20,56 @@ namespace pixelMatrix.UI.Views;
 
 public partial class DeviceWorkspaceView : UserControl
 {
+    // ==================== 静态后台会话缓存池（切主页保持后台推流） ====================
+    private static readonly Dictionary<string, DeviceWorkspaceView> _sessionCache = new(StringComparer.Ordinal);
+
+    public static IReadOnlyCollection<DeviceWorkspaceView> ActiveWorkspaces => _sessionCache.Values;
+
+    public static DeviceWorkspaceView GetOrCreate(
+        ProfilePluginInfo plugin,
+        bool isDebugMode,
+        Action<string, float>? oscEmitter = null)
+    {
+        string key = $"{(isDebugMode ? "debug" : "live")}:{plugin.ParameterName}";
+        if (_sessionCache.TryGetValue(key, out var existing))
+            return existing;
+
+        var view = new DeviceWorkspaceView(plugin, isDebugMode);
+        if (oscEmitter != null)
+            view.RealOscPacketEmit += (_, pkt) => oscEmitter(pkt.OscAddress, pkt.Value);
+
+        _sessionCache[key] = view;
+        return view;
+    }
+
+    public static void DispatchRealAckToAll(string ackAddress, bool ackLevel)
+    {
+        foreach (var ws in _sessionCache.Values)
+        {
+            if (string.Equals(ws._derivedAckAddress, ackAddress, StringComparison.Ordinal))
+            {
+                ws.OnRealAckReceived(ackLevel);
+            }
+        }
+    }
+
+    public static void ShutdownAll()
+    {
+        foreach (var ws in _sessionCache.Values)
+            ws.Shutdown();
+        _sessionCache.Clear();
+    }
+
+    public bool IsStreaming => BtnPlay.IsChecked == true;
+    public string ActiveParameterName => _plugin.ParameterName;
+    public string DerivedAckAddress => _derivedAckAddress;
+    public string DeviceTitle => _plugin.DisplayName;
+    public double EmaRttMs => _emaRttMs;
+
     private const int MaxDimension = 1024;
     private const int MaxBitmapEdge = 4096;
     private const int LinearStripWindowCells = 256;
+    private const int PolarityFlipRetryInterval = 10;
 
     private struct Pixel20
     {
@@ -65,8 +113,9 @@ public partial class DeviceWorkspaceView : UserControl
     private readonly bool _isDebugMode;
     private readonly string _derivedAckAddress;
     private bool _isInitialized;
+    private bool _isShutdown;
     private bool _hasReceivedRealAck;
-    private bool? _lastRealAckLevel;
+    private CancellationTokenSource? _resetCts;
     private bool _needVisualRefresh;
 
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -197,14 +246,23 @@ public partial class DeviceWorkspaceView : UserControl
         Loaded += (_, _) =>
         {
             SyncTextColorSwatch();
-            if (_isInitialized) return;
+            if (!_uiTelemetryTimer.IsEnabled && !_isShutdown)
+                _uiTelemetryTimer.Start();
+
+            if (_isInitialized)
+            {
+                _needVisualRefresh = true;
+                return;
+            }
+
             _isInitialized = true;
             MoveCursor(SourceModeCursorTransform, RbModeText, SourceModeGrid, animate: false);
             MoveCursor(WriteModeCursorTransform, RbWrite127, WriteModeGrid, animate: false);
             RebuildActiveSourceAndReset(autoStart: false);
         };
 
-        Unloaded += (_, _) => Shutdown();
+        // 切出页面时仅暂停 60fps 界面重绘以节省资源，后台 _txTimer 继续推流
+        Unloaded += (_, _) => _uiTelemetryTimer.Stop();
     }
 
     private void OnLanguageChanged(object? sender, AppLanguage lang)
@@ -307,31 +365,41 @@ public partial class DeviceWorkspaceView : UserControl
 
     public void Shutdown()
     {
+        _isShutdown = true;
         AppLocalizer.LanguageChanged -= OnLanguageChanged;
+        _resetCts?.Cancel();
+        _resetCts?.Dispose();
+        _resetCts = null;
         _txTimer.Stop();
         _uiTelemetryTimer.Stop();
     }
 
     /// <summary>
-    /// 供真实 UDP OSC 接收端调用：当检测到对应 Ack 地址电平发生翻转时，放行并更新模型端 2D 显存。
+    /// 供真实 UDP OSC 接收端调用：只要收到的 Ack 电平与当前在飞包的期望极性一致（正包对应 True，负包对应 False），立即放行。
     /// </summary>
     public void OnRealAckReceived(bool ackLevel)
     {
-        if (_isDebugMode) return;
+        if (_isDebugMode || _isShutdown) return;
         Dispatcher.BeginInvoke(() =>
         {
-            if (_lastRealAckLevel.HasValue && _lastRealAckLevel.Value == ackLevel)
-                return;
-
-            _lastRealAckLevel = ackLevel;
             if (!_hasReceivedRealAck)
             {
                 _hasReceivedRealAck = true;
                 WaitingAvatarOverlay.Visibility = Visibility.Collapsed;
             }
 
-            if (_inFlightPacket != null)
+            if (_inFlightPacket == null)
+                return;
+
+            bool expectedAck = _inFlightPacket.Polarity > 0;
+            if (ackLevel == expectedAck)
             {
+                bool isOddSeq = (_txSeq % 2) == 1;
+                bool isPosPol = _inFlightPacket.Polarity > 0;
+                if (isOddSeq != isPosPol)
+                {
+                    _txSeq++;
+                }
                 ApplyPacketToModelVram(_inFlightPacket);
             }
         });
@@ -339,7 +407,7 @@ public partial class DeviceWorkspaceView : UserControl
 
     private void BtnBack_Click(object sender, RoutedEventArgs e)
     {
-        Shutdown();
+        // 仅切回主页（后台挂起），保持推流定时器运行
         BackRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -818,6 +886,16 @@ public partial class DeviceWorkspaceView : UserControl
 
     // ==================== 推流控制与 Debug 开关 ====================
 
+    public void SetStreaming(bool play)
+    {
+        BtnPlay.IsChecked = play;
+    }
+
+    public void TriggerGlobalReset()
+    {
+        BtnReset000_Click(this, new RoutedEventArgs());
+    }
+
     private void BtnPlay_Changed(object sender, RoutedEventArgs e)
     {
         if (!_isInitialized) return;
@@ -842,9 +920,16 @@ public partial class DeviceWorkspaceView : UserControl
         TransmitNextPacket(forceStep: true);
     }
 
-    private void BtnReset000_Click(object sender, RoutedEventArgs e)
+    private async void BtnReset000_Click(object sender, RoutedEventArgs e)
     {
+        _resetCts?.Cancel();
+        _resetCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _resetCts = cts;
+
         BtnPlay.IsChecked = false;
+        _txTimer.Stop();
+
         InitVram();
         _fedColumnsCount = 0;
         _lastFedColIndex = _writeMode == 127 ? 0 : (_sw - 1);
@@ -854,13 +939,9 @@ public partial class DeviceWorkspaceView : UserControl
         UpdateLossStats();
         RecomputeAdaptiveClock(0);
 
-        // Debug 模式和普通模式均向外发出真实 000 复位 UDP 报文
-        RealOscPacketEmit?.Invoke(this, (_plugin.ParameterName, 0f));
-
         if (!_isDebugMode)
         {
             _hasReceivedRealAck = false;
-            _lastRealAckLevel = null;
             WaitingAvatarOverlay.Visibility = Visibility.Visible;
         }
 
@@ -875,6 +956,18 @@ public partial class DeviceWorkspaceView : UserControl
             AppLocalizer.Get("Workspace.Log.ResetDuplex"));
         UpdateColorReadoutAndWaves();
         RenderAllViews();
+
+        // 双脉冲微扰归零：先发 0.0002f 穿透 VRChat 同值过滤，间隔 25ms 再发 0.0f 锁定复位态
+        RealOscPacketEmit?.Invoke(this, (_plugin.ParameterName, 0.0002f));
+        try
+        {
+            await System.Threading.Tasks.Task.Delay(25, cts.Token);
+        }
+        catch (System.Threading.Tasks.TaskCanceledException)
+        {
+            return;
+        }
+        RealOscPacketEmit?.Invoke(this, (_plugin.ParameterName, 0f));
     }
 
     private void LagSim_Changed(object sender, RoutedEventArgs e)
@@ -1260,10 +1353,12 @@ public partial class DeviceWorkspaceView : UserControl
 
     private void TransmitNextPacket(bool forceStep)
     {
+        if (_isShutdown) return;
+
         long now = _clock.ElapsedMilliseconds;
         int timeoutMs = _continuousRetryWhenNoAck
-            ? Math.Clamp(_noAckRetryIntervalMs, 20, 2000)
-            : (_useAdaptiveClock ? _adaptiveTimeoutMs : Math.Max(15, ParseInt(TxtAckTimeout.Text, 60)));
+            ? Math.Clamp(_noAckRetryIntervalMs, 40, 2000)
+            : (_useAdaptiveClock ? _adaptiveTimeoutMs : Math.Max(30, ParseInt(TxtAckTimeout.Text, 60)));
 
         if (_useArqFlowControl && _inFlightPacket != null)
         {
@@ -1275,12 +1370,27 @@ public partial class DeviceWorkspaceView : UserControl
             UpdateLossStats();
             RecomputeAdaptiveClock(_inFlightPacket.RetryCount);
 
+            // 同一极性连续重传满 10 次仍无 Ack，自动翻转极性试探
+            if (_inFlightPacket.RetryCount >= PolarityFlipRetryInterval &&
+                _inFlightPacket.RetryCount % PolarityFlipRetryInterval == 0)
+            {
+                _inFlightPacket.Polarity = -_inFlightPacket.Polarity;
+                _inFlightPacket.Sign = _inFlightPacket.Polarity > 0 ? "+" : "-";
+                _inFlightPacket.BusFloat = _inFlightPacket.Polarity * (_inFlightPacket.Code / 127.0);
+            }
+
             TxtMonCode.Text = AppLocalizer.Format("Workspace.Mon.CodeRetryFmt", _inFlightPacket.Sign, _inFlightPacket.Code, _inFlightPacket.RetryCount);
             RecordFloatWaveSample(Math.Abs(_inFlightPacket.BusFloat), CodeToColor(_inFlightPacket.Code));
             _busPendingPacket = _inFlightPacket;
 
-            // 无论 Debug 还是普通模式，重传时都向外发射真实 UDP OSC 报文
-            RealOscPacketEmit?.Invoke(this, (_plugin.ParameterName, (float)_inFlightPacket.BusFloat));
+            // 每次重传叠加 ±0.0004f 亚码距微扰（1/127=0.00787，不影响解码与极性），
+            // 强制穿透 VRChat / Av3Emulator 的 OSC 相同 float 值丢弃过滤器
+            float jitter = (_inFlightPacket.RetryCount % 2 == 1 ? 0.0004f : -0.0004f);
+            float retryFloat = Math.Clamp((float)_inFlightPacket.BusFloat + jitter, -1f, 1f);
+            if (_inFlightPacket.Polarity > 0 && retryFloat <= 0.005f) retryFloat = 0.006f;
+            if (_inFlightPacket.Polarity < 0 && retryFloat >= -0.005f) retryFloat = -0.006f;
+
+            RealOscPacketEmit?.Invoke(this, (_plugin.ParameterName, retryFloat));
 
             if (_isDebugMode)
             {
@@ -1355,7 +1465,7 @@ public partial class DeviceWorkspaceView : UserControl
             await Dispatcher.Yield(DispatcherPriority.Background);
         }
 
-        if (!IsLoaded || !_isDebugMode) return;
+        if (_isShutdown || !_isDebugMode) return;
         if (_busPendingPacket != pkt || pkt.RetryCount != attempt) return;
 
         int dropPct = Math.Clamp(ParseInt(TxtDropRate.Text, 5), 0, 90);
@@ -1372,6 +1482,8 @@ public partial class DeviceWorkspaceView : UserControl
 
     private void ApplyPacketToModelVram(InFlightPacket pkt)
     {
+        if (_isShutdown) return;
+
         _busPendingPacket = null;
         if (_inFlightPacket == pkt) _inFlightPacket = null;
 

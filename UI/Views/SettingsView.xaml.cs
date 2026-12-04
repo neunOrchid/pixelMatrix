@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -12,8 +14,10 @@ namespace pixelMatrix.UI.Views;
 public partial class SettingsView : UserControl
 {
     public event EventHandler<bool>? DebugModeChanged;
+    public event EventHandler<bool>? OscMirror9002Changed;
 
     public bool IsDebugMode => BtnToggleDebug.IsChecked == true;
+    public bool IsOscMirror9002 => BtnToggleOscMirror9002.IsChecked == true;
     public bool IsAutoScanOsc => BtnToggleAutoScan.IsChecked == true;
     public string DefaultHost => TxtDefaultHost.Text.Trim();
     public int DefaultTxPort => int.TryParse(TxtDefaultTxPort.Text.Trim(), out int p) ? Math.Clamp(p, 1, 65535) : 9000;
@@ -26,8 +30,47 @@ public partial class SettingsView : UserControl
         string profilesDir = Path.Combine(AppContext.BaseDirectory, "DocsAndProfiles");
         TxtProfilesPath.Text = profilesDir;
 
+        LoadAboutInfo(profilesDir);
+
         Loaded += (_, _) => MoveLangCursorTo(GetActiveLangButton(), animate: false);
         ApplyLocalization();
+    }
+
+    private void LoadAboutInfo(string profilesDir)
+    {
+        try
+        {
+            Directory.CreateDirectory(profilesDir);
+            string jsonPath = Path.Combine(profilesDir, "about.json");
+
+            if (!File.Exists(jsonPath))
+            {
+                string defaultJson = """
+                    {
+                      "version": "v0.1.0-pre",
+                      "buildDate": "2026-12-01",
+                      "message": "感谢体验 pixelMatrix 先行版！如有模型适配或协议问题，欢迎通过 Booth 主页联系反馈。"
+                    }
+                    """;
+                File.WriteAllText(jsonPath, defaultJson, Encoding.UTF8);
+            }
+
+            using var doc = JsonDocument.Parse(File.ReadAllText(jsonPath, Encoding.UTF8));
+            var root = doc.RootElement;
+
+            if (root.TryGetProperty("version", out var verProp) && verProp.ValueKind == JsonValueKind.String)
+                TxtAppVersion.Text = verProp.GetString() ?? "v0.1.0-pre";
+
+            if (root.TryGetProperty("buildDate", out var dateProp) && dateProp.ValueKind == JsonValueKind.String)
+                TxtBuildDate.Text = dateProp.GetString() ?? string.Empty;
+
+            if (root.TryGetProperty("message", out var msgProp) && msgProp.ValueKind == JsonValueKind.String)
+                TxtAuthorMessage.Text = msgProp.GetString() ?? string.Empty;
+        }
+        catch
+        {
+            // JSON 格式异常时保留 XAML 默认占位文本
+        }
     }
 
     private RadioButton GetActiveLangButton()
@@ -99,11 +142,18 @@ public partial class SettingsView : UserControl
         TxtSecDev.Text = AppLocalizer.Get("Settings.Sec.Dev");
         TxtDevDebugTitle.Text = AppLocalizer.Get("Settings.Dev.DebugTitle");
         TxtDevDebugDesc.Text = AppLocalizer.Get("Settings.Dev.DebugDesc");
+        TxtDevMirror9002Title.Text = AppLocalizer.Get("Settings.Dev.Mirror9002Title");
+        TxtDevMirror9002Desc.Text = AppLocalizer.Get("Settings.Dev.Mirror9002Desc");
     }
 
     private void BtnToggleDebug_Changed(object sender, RoutedEventArgs e)
     {
         DebugModeChanged?.Invoke(this, BtnToggleDebug.IsChecked == true);
+    }
+
+    private void BtnToggleOscMirror9002_Changed(object sender, RoutedEventArgs e)
+    {
+        OscMirror9002Changed?.Invoke(this, BtnToggleOscMirror9002.IsChecked == true);
     }
 
     private void BtnOpenProfilesDir_Click(object sender, RoutedEventArgs e)

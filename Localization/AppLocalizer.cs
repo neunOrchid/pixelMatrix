@@ -35,6 +35,8 @@ public static class AppLocalizer
             ["Settings.Sec.Dev"] = "开发者选项",
             ["Settings.Dev.DebugTitle"] = "调试模式 (Debug Mode)",
             ["Settings.Dev.DebugDesc"] = "点亮此色块后，将在 DEVICE 橱窗中额外注入一个虚拟环回调试设备，无需真实硬件即可测试确认弹窗与二级配置窗口。",
+            ["Settings.Dev.Mirror9002Title"] = "OSC 9002 镜像转发 (UDP 127.0.0.1:9002)",
+            ["Settings.Dev.Mirror9002Desc"] = "点亮此色块后，将当前收发的全部 OSC 原始数据包旁路复制并转发至本机 9002 端口，供外部监听与抓包工具实时查看。",
 
             ["Showcase.AddTooltip"] = "添加设备插件",
             ["Showcase.AddLabel"] = "ADD",
@@ -195,6 +197,8 @@ public static class AppLocalizer
             ["Settings.Sec.Dev"] = "開發者選項",
             ["Settings.Dev.DebugTitle"] = "除錯模式 (Debug Mode)",
             ["Settings.Dev.DebugDesc"] = "點亮此色塊後，將在 DEVICE 櫥窗中額外注入一個虛擬迴路除錯裝置，無需真實硬體即可測試確認彈窗與二級設定視窗。",
+            ["Settings.Dev.Mirror9002Title"] = "OSC 9002 鏡像轉發 (UDP 127.0.0.1:9002)",
+            ["Settings.Dev.Mirror9002Desc"] = "點亮此色塊後，將目前收發的全部 OSC 原始封包旁路複製並轉發至本機 9002 連接埠，供外部監聽與抓包工具即時檢視。",
 
             ["Showcase.AddTooltip"] = "新增裝置外掛",
             ["Showcase.AddLabel"] = "ADD",
@@ -355,6 +359,8 @@ public static class AppLocalizer
             ["Settings.Sec.Dev"] = "Developer Options",
             ["Settings.Dev.DebugTitle"] = "Debug Mode",
             ["Settings.Dev.DebugDesc"] = "When lit, injects a virtual loopback debug device into the DEVICE showcase to test modals and secondary windows without hardware.",
+            ["Settings.Dev.Mirror9002Title"] = "OSC 9002 Mirror Forward (UDP 127.0.0.1:9002)",
+            ["Settings.Dev.Mirror9002Desc"] = "When lit, duplicates and forwards all incoming and outgoing raw OSC packets to local port 9002 for external monitors and sniffers.",
 
             ["Showcase.AddTooltip"] = "Add Device Plugin",
             ["Showcase.AddLabel"] = "ADD",
@@ -515,6 +521,8 @@ public static class AppLocalizer
             ["Settings.Sec.Dev"] = "開発者向けオプション",
             ["Settings.Dev.DebugTitle"] = "デバッグモード (Debug Mode)",
             ["Settings.Dev.DebugDesc"] = "点灯すると DEVICE ショーケースに仮想ループバックデバイスが追加され、実機なしで設定ウィンドウのテストが可能になります。",
+            ["Settings.Dev.Mirror9002Title"] = "OSC 9002 ミラー転送 (UDP 127.0.0.1:9002)",
+            ["Settings.Dev.Mirror9002Desc"] = "点灯すると、送受信されるすべての生 OSC パケットをローカルの 9002 ポートへ複製転送し、外部モニターやキャプチャツールでリアルタイム確認できます。",
 
             ["Showcase.AddTooltip"] = "デバイスプラグインを追加",
             ["Showcase.AddLabel"] = "ADD",

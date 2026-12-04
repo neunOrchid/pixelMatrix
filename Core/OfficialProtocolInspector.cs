@@ -19,9 +19,11 @@ public sealed record OfficialDescriptor(
 
 public static partial class OfficialProtocolInspector
 {
-    // 严格匹配规范：/avatar/parameters/pixelMatrix/{Model}/{W}x{H}/{ParamName}/{ID}
+    public const string OfficialRootPrefix = "/avatar/parameters/official_pixelMatrix";
+
+    // 仅匹配唯一官方规范：/avatar/parameters/official_pixelMatrix/{Model}/{W}x{H}/{ParamName}/{ID}
     [GeneratedRegex(
-        @"^/avatar/parameters/pixelMatrix/(?<Model>[A-Za-z0-9_-]+)/(?<W>\d+)x(?<H>\d+)/(?<Param>Bus|Ack|Flash)/(?<ID>\d+)$",
+        @"^/avatar/parameters/official_pixelMatrix/(?<Model>[A-Za-z0-9_-]+)/(?<W>\d+)x(?<H>\d+)/(?<Param>Bus|Ack|Flash)/(?<ID>\d+)$",
         RegexOptions.Compiled)]
     private static partial Regex OfficialParamRegex();
 
@@ -80,7 +82,7 @@ public static partial class OfficialProtocolInspector
     }
 
     /// <summary>
-    /// 校验并解析单个 OSC Bus 参数地址是否符合 pixelMatrix Supported 官方自描述规范。
+    /// 校验并解析单个 OSC Bus 参数地址是否符合 official_pixelMatrix 官方自描述规范。
     /// </summary>
     public static bool TryParseOfficialBusAddress(string? oscAddress, out OfficialDescriptor? descriptor)
     {
@@ -123,7 +125,7 @@ public static partial class OfficialProtocolInspector
 
         if (w is < 2 or > 1024 || h is < 2 or > 1024) return false;
 
-        string prefix = $"/avatar/parameters/pixelMatrix/{model}/{w}x{h}";
+        string prefix = $"{OfficialRootPrefix}/{model}/{w}x{h}";
         descriptor = new OfficialDescriptor(
             Model: model,
             Width: w,

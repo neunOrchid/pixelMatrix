@@ -1,0 +1,77 @@
+﻿<UserControl x:Class="pixelMatrix.UI.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="1214"
+             Height="766"
+             Margin="64,32,0,0"
+             HorizontalAlignment="Left"
+             VerticalAlignment="Top"
+             Background="Transparent"
+             FontFamily="Microsoft YaHei UI, Consolas">
+
+    <UserControl.Resources>
+        <!-- 紧凑小方块悬停高亮（零边框、零内外边距） -->
+        <Style x:Key="CompactLogoTileStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface"
+                                Background="{TemplateBinding Background}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="#4D6D28D9"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="#807C3AED"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- 全透明主画布：底层 DecorCanvas 动效完整透出 -->
+    <Grid Background="Transparent" ClipToBounds="True">
+        <!-- 右下角紧凑四连方块（每张 68×68，总宽 272px，无外边距缝隙，点击打开 Booth 主页） -->
+        <UniformGrid Columns="4"
+                     Width="272"
+                     Height="68"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Bottom"
+                     Margin="0,0,22,22">
+            <Button Style="{StaticResource CompactLogoTileStyle}"
+                    ToolTip="https://neunorchid.booth.pm/"
+                    Click="BtnOpenBooth_Click">
+                <Image x:Name="ImgLogo0" Width="68" Height="68" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Button>
+
+            <Button Style="{StaticResource CompactLogoTileStyle}"
+                    ToolTip="https://neunorchid.booth.pm/"
+                    Click="BtnOpenBooth_Click">
+                <Image x:Name="ImgLogo1" Width="68" Height="68" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Button>
+
+            <Button Style="{StaticResource CompactLogoTileStyle}"
+                    ToolTip="https://neunorchid.booth.pm/"
+                    Click="BtnOpenBooth_Click">
+                <Image x:Name="ImgLogo2" Width="68" Height="68" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Button>
+
+            <Button Style="{StaticResource CompactLogoTileStyle}"
+                    ToolTip="https://neunorchid.booth.pm/"
+                    Click="BtnOpenBooth_Click">
+                <Image x:Name="ImgLogo3" Width="68" Height="68" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Button>
+        </UniformGrid>
+    </Grid>
+</UserControl>
